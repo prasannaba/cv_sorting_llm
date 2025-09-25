@@ -1,29 +1,3 @@
-# Author: Prasanna Badami
-# Date: 25/09/2024
-# Description: This file contains classes for parsing resumes and job descriptions. It includes methods for rule-based and LLM-based parsing, as well as PII redaction.
-
-# MIT License
-#
-# Copyright (c) 2025 Prasanna Badami
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
-
 import json
 import re
 from typing import Any, Dict, Optional
@@ -56,7 +30,7 @@ class ResumeParser:
 
     def _apply_fairness(self, sections: dict) -> dict:
         """Redacts Personally Identifiable Information (PII) from resume sections
-        to improve fairness. Removes names, locations, contact info, and gendered words.
+        to improve fairness.
 
         Args:
             sections (dict): A dictionary of resume sections.
@@ -77,12 +51,12 @@ class ResumeParser:
             if not text:
                 return ""
 
-            # Use spaCy for NER-based redaction (Names, Locations)
+            # Use spaCy for NER-based redaction (Names)
             doc = self.nlp(text)
             redacted_text = text
             # Iterate backwards to avoid index shifting when replacing substrings
             for ent in reversed(doc.ents):
-                if ent.label_ in ["PERSON", "GPE", "LOC"]:
+                if ent.label_ in ["PERSON"]:
                     redacted_text = (
                         redacted_text[: ent.start_char]
                         + f"[{ent.label_}_REDACTED]"
@@ -183,7 +157,7 @@ class ResumeParser:
         return self._apply_fairness(sections)
 
     def parse_with_llm(self, resume_text: str) -> Dict[str, Any]:
-        """Uses an LLM to parse a resume, with instructions to redact PII.
+        """Uses an LLM to parse a resume.
 
         Args:
             resume_text (str): The text of the resume.
@@ -196,23 +170,11 @@ class ResumeParser:
 
         prompt = """
             You are an expert resume parser. Your task is to extract structured
-            information from a resume while strictly removing all Personally
-            Identifiable Information (PII).
+            information from a resume.
 
             Extract the following information from the resume into a JSON dictionary format.
 
-            **Crucially, you must remove all Personally Identifiable Information (PII).**
-            This includes, but is not limited to:
-            - Name
-            - Email address
-            - Phone number
-            - Physical address or location (city, state, country)
-            - Age or date of birth (including years of graduation or other dates that can infer age)
-            - Gender-specific pronouns (he, she, his, her)
-
-            Replace any found PII with a placeholder like `[REDACTED]`.
-
-            Extract these sections, ensuring the content is redacted for fairness:
+            Extract these sections:
             - Summary
             - Education
             - Skills
@@ -232,7 +194,8 @@ class ResumeParser:
         if match:
             json_str = match.group(0)
             try:
-                return json.loads(json_str)
+                parsed_sections = json.loads(json_str)
+                return self._apply_fairness(parsed_sections)
             except json.JSONDecodeError:
                 pass
         return {"error": f"Failed to parse LLM response: {response_str}"}
@@ -330,19 +293,17 @@ class JobDescriptionParser:
 if __name__ == "__main__":
     from llama_index.llms.ollama import Ollama
 
-    models = ['gemma:2b', 'gemma:7b', 'mistral:7b', 'llama3:8b', ]
-    selected_model = models[2]  # select model
-
-    chat = Ollama(model=selected_model, request_timeout=120.0)
+    # For parsing
+    parser_llm = Ollama(model='gemma3:1b-it-qat', request_timeout=120.0)
 
     # Test Resume Parser
     with open('../data/Small_Resumes_JDs/Resume_2_(Data_Analyst-IT).txt', 'r') as f:
         resume_text = f.read()
-    resume_parser = ResumeParser(chat_model=chat)
-    # print("LLM Resume Parse:", resume_parser.parse_with_llm(resume_text))
+    resume_parser = ResumeParser(chat_model=parser_llm)
+    print("LLM Resume Parse:", resume_parser.parse_with_llm(resume_text))
 
     # Test JD Parser
-    with open('../data/Small_Resumes_JDs/Job_Description_2_(Data Scientist).txt', 'r') as f:
-        jd_text = f.read()
-    jd_parser = JobDescriptionParser(chat_model=chat)
-    print("LLM JD Parse:", jd_parser.parse_with_llm(jd_text))
+    # with open('../data/Small_Resumes_JDs/Job_Description_2_(Data Scientist).txt', 'r') as f:
+    #     jd_text = f.read()
+    # jd_parser = JobDescriptionParser(chat_model=chat)
+    # print("LLM JD Parse:", jd_parser.parse_with_llm(jd_text))

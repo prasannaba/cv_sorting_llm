@@ -24,31 +24,20 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import os
-
-from langchain_community.document_loaders import Docx2txtLoader, PyPDFLoader, TextLoader
+from llama_index.core import SimpleDirectoryReader
 
 
 # ------------------------------
 # FILE LOADER
 # ------------------------------
-def load_cv(file_path):
-    """Loads a CV from a file.
+def load_cv(file_path: str):
+    """Loads a CV from a file using SimpleDirectoryReader.
 
     Args:
         file_path (str): The path to the CV file.
 
     Returns:
-        list: A list of documents, where each document is a page of the CV.
+        list: A list of LlamaIndex Document objects.
     """
-    ext = os.path.splitext(file_path)[-1].lower()
-    if ext == ".pdf":
-        loader = PyPDFLoader(file_path)
-    elif ext == ".docx":
-        # Use Docx2txtLoader (more stable, avoids segfaults)
-        loader = Docx2txtLoader(file_path)
-    elif ext == ".txt":
-        loader = TextLoader(file_path, encoding="utf-8")
-    else:
-        raise ValueError("Unsupported file format")
-    return loader.load()
+    reader = SimpleDirectoryReader(input_files=[file_path])
+    return reader.load_data()
