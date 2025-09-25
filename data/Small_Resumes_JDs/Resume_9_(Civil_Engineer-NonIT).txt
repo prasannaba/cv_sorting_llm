@@ -1,0 +1,13 @@
+Resume 9 (Civil Engineer – Non-IT)
+Name: David Thompson
+E-mail: david.civil@example.com
+
+Summary: Civil Engineer with 8 years of experience in structural design, project management, and construction supervision.
+Education: B.Tech in Civil Engineering, VWX University, 2013
+Skills: AutoCAD, STAAD Pro, Primavera, Project Management
+Experience: Civil Engineer at BuildMax Constructions (2014–Present) – Oversaw bridges and residential projects.
+Project Details:
+Designed steel structures using STAAD.
+Managed residential complex construction.
+Reduced project delays by 15%.
+Certifications: PMP, Certified Structural Engineer

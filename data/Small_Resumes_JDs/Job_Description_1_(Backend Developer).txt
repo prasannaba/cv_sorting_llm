@@ -1,0 +1,14 @@
+Job Description 1 (Backend Developer – IT)
+Job Title: 
+Backend Developer
+Summary: 
+Seeking a skilled backend developer to design, develop, and maintain APIs and databases for scalable web applications.
+Responsibilities:
+Build and maintain REST APIs.
+Optimize database queries and schema.
+Integrate authentication and security features.
+Collaborate with frontend and DevOps teams.
+Requirements:
+Proficiency in Python/Java, SQL, REST APIs.
+Experience with Docker, Git, cloud services (AWS/Azure).
+Strong problem-solving skills.

@@ -1,0 +1,100 @@
+JD 1 – Software Engineer (Backend, Python/Java) We are seeking a skilled
+Software Engineer to join our backend development team. The role
+involves building scalable APIs, optimizing database interactions, and
+ensuring system reliability for high-traffic applications.
+
+Responsibilities: - Design, develop, and maintain backend services in
+Python, Java, or Go - Implement and optimize RESTful APIs - Work with
+SQL/NoSQL databases (PostgreSQL, MongoDB, Redis) - Participate in code
+reviews, testing, and debugging - Collaborate with DevOps for CI/CD
+pipelines and cloud deployment (AWS/GCP) - Ensure code follows security
+best practices
+
+Requirements: - Bachelor’s degree in Computer Science/Engineering - 3+
+years of backend development experience - Strong coding skills in Python
+or Java - Experience with microservices, Docker, Kubernetes -
+Familiarity with Agile/Scrum methodologies
+
+Preferred: - Knowledge of machine learning model deployment - Experience
+with high-availability systems
+
+------------------------------------------------------------------------
+
+JD 2 – Data Scientist (AI/ML Focus) We are hiring a Data Scientist to
+build predictive models, analyze complex datasets, and generate business
+insights.
+
+Responsibilities: - Apply machine learning, deep learning, and
+statistical techniques - Build and optimize predictive models
+(classification, regression, clustering) - Work with big data frameworks
+(Spark, Hadoop) - Deploy ML models via TensorFlow, PyTorch, or
+Scikit-learn - Collaborate with product managers to design data-driven
+features - Create data visualizations and dashboards (Tableau, Power BI,
+Python libraries)
+
+Requirements: - Master’s degree in Data Science, Statistics, or Computer
+Science - 2–5 years of ML model development experience - Strong
+knowledge of Python (Pandas, NumPy, Scikit-learn) - SQL proficiency -
+Knowledge of cloud ML platforms (AWS Sagemaker, GCP AI, Azure ML)
+
+Preferred: - NLP or Computer Vision experience - Familiarity with MLOps
+
+------------------------------------------------------------------------
+
+JD 3 – Project Manager (Agile/Scrum) We are looking for an experienced
+Project Manager to lead cross-functional teams in software and business
+transformation projects.
+
+Responsibilities: - Manage project planning, scheduling, risk
+management, and execution - Coordinate with engineering, QA, and
+business teams - Implement Agile/Scrum practices - Ensure delivery
+within time, budget, and quality constraints - Prepare status reports
+and stakeholder presentations
+
+Requirements: - Bachelor’s degree in Engineering, Business, or related
+field - 5+ years of project management experience - Strong knowledge of
+Agile, Scrum, Kanban - Proficiency in JIRA, MS Project, Confluence -
+Excellent communication and leadership skills
+
+Preferred: - PMP or PRINCE2 certification - Experience in IT
+transformation projects
+
+------------------------------------------------------------------------
+
+JD 4 – Mechanical Design Engineer We are hiring a Mechanical Design
+Engineer with expertise in CAD, thermal systems, and product
+development.
+
+Responsibilities: - Develop mechanical components and assemblies using
+AutoCAD/SolidWorks - Perform FEA and thermal simulations (ANSYS,
+MATLAB) - Collaborate with manufacturing and quality teams - Ensure
+compliance with ISO and safety standards - Optimize designs for cost and
+manufacturability
+
+Requirements: - Bachelor’s degree in Mechanical Engineering - 3–6 years
+of mechanical design experience - Strong skills in AutoCAD, SolidWorks,
+ANSYS - Knowledge of materials and thermal analysis - Experience with
+Lean Manufacturing principles
+
+Preferred: - Exposure to automotive or aerospace systems - Knowledge of
+additive manufacturing
+
+------------------------------------------------------------------------
+
+JD 5 – Marketing Manager (Digital Strategy) We are seeking a Marketing
+Manager to lead digital marketing initiatives, drive brand awareness,
+and enhance customer acquisition.
+
+Responsibilities: - Develop and implement digital marketing campaigns -
+Manage SEO, SEM, PPC, and social media strategies - Work with analytics
+tools (Google Analytics, HubSpot) to measure ROI - Coordinate with
+creative teams for content marketing - Lead a team of marketing
+associates and external vendors
+
+Requirements: - MBA in Marketing or equivalent - 5–8 years of experience
+in digital marketing - Proven track record in increasing conversions and
+traffic - Strong analytical mindset with data-driven decision-making -
+Excellent communication and leadership skills
+
+Preferred: - Experience in e-commerce or consumer internet companies -
+Knowledge of CRM platforms (Salesforce, Zoho)

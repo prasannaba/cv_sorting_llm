@@ -1,0 +1,18 @@
+Resume 1 (Software Developer - IT)
+Name: Alex Johnson
+E-mail: alex.johnson.it@example.com
+
+Summary: 
+Software Developer with 5 years of experience in full-stack web development and cloud solutions. Strong in backend APIs and scalable system design.
+Education: 
+B.Tech in Computer Science, ABC University, 2017
+Skills: 
+Python, Java, React, Node.js, SQL, AWS, Docker, Git
+Experience: 
+Software Engineer at TechNova Solutions (2018–Present) – Designed microservices, cut downtime by 20%.
+Project Details:
+Built REST APIs for e-commerce platform.
+Migrated apps to AWS, reduced infra costs 30%.
+Created CI/CD pipelines using Jenkins.
+Certifications: 
+AWS Certified Solutions Architect, Scrum Master

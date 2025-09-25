@@ -1,0 +1,12 @@
+Job Description 2 (Data Scientist - IT)
+Job Title: Data Scientist
+Summary: Looking for a data scientist to build predictive models and provide insights from large datasets.
+Responsibilities:
+Collect, clean, and analyze data.
+Develop ML models for forecasting and classification.
+Create dashboards and visualizations.
+Work with stakeholders to translate business needs.
+Requirements:
+Strong in Python, R, SQL, ML frameworks (TensorFlow/PyTorch).
+Experience with BI tools (Tableau, Power BI).
+Knowledge of statistics and data storytelling.

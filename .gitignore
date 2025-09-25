@@ -1,0 +1,28 @@
+# Virtual environment
+.venv/
+virtualenv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDE and editor files
+.vscode/
+.idea/
+
+# Streamlit
+.streamlit/
+
+# Generated files
+saved_job_description.txt
+*.pptx
+*.pdf
+
+# Secrets - DO NOT COMMIT
+config/hf_token.txt
+
+# Build and distribution artifacts
+build/
+dist/
+*.egg-info/

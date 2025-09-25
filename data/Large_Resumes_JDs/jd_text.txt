@@ -1,0 +1,18 @@
+JD 2 – Data Scientist (AI/ML Focus) We are hiring a Data Scientist to
+build predictive models, analyze complex datasets, and generate business
+insights.
+
+Responsibilities: - Apply machine learning, deep learning, and
+statistical techniques - Build and optimize predictive models
+(classification, regression, clustering) - Work with big data frameworks
+(Spark, Hadoop) - Deploy ML models via TensorFlow, PyTorch, or
+Scikit-learn - Collaborate with product managers to design data-driven
+features - Create data visualizations and dashboards (Tableau, Power BI,
+Python libraries)
+
+Requirements: - Master’s degree in Data Science, Statistics, or Computer
+Science - 2–5 years of ML model development experience - Strong
+knowledge of Python (Pandas, NumPy, Scikit-learn) - SQL proficiency -
+Knowledge of cloud ML platforms (AWS Sagemaker, GCP AI, Azure ML)
+
+Preferred: - NLP or Computer Vision experience - Familiarity with MLOps
