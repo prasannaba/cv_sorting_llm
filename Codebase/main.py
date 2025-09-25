@@ -30,13 +30,13 @@ def get_embeddings_model():
 @st.cache_resource
 def get_llm(model: str):
     """Load and cache the LlamaIndex Ollama LLM."""
-    return Ollama(model=model, request_timeout=120.0, temperature=0.1, seed=42)
+    return Ollama(model=model, request_timeout=300.0, temperature=0.1, seed=42)
 
 
 @st.cache_resource
 def get_parser_llm():
     """Load and cache the LlamaIndex Ollama LLM for parsing."""
-    return Ollama(model='gemma3:1b-it-qat', request_timeout=120.0, temperature=0.1, seed=42)
+    return Ollama(model='gemma3:1b-it-qat', request_timeout=300.0, temperature=0.1, seed=42)
 
 
 def main():
@@ -203,7 +203,7 @@ def main():
             resumes_to_process = []
             resume_debug = {}
             
-            with st.status("Redacting PII information for fairness and removing bias..."):
+            with st.status("Redacting Personally Identifiable Information (PII) for fairness and removing bias..."):
                 for uploaded_file in valid_files:
                     with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(uploaded_file.name)[1]) as tmp:
                         tmp.write(uploaded_file.read())

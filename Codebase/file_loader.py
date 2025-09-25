@@ -25,7 +25,7 @@
 # SOFTWARE.
 
 from llama_index.core import SimpleDirectoryReader
-
+from llama_index.readers.file import PDFReader, DocxReader, FlatReader
 
 # ------------------------------
 # FILE LOADER
@@ -39,5 +39,9 @@ def load_cv(file_path: str):
     Returns:
         list: A list of LlamaIndex Document objects.
     """
-    reader = SimpleDirectoryReader(input_files=[file_path])
+    file_extractor = {'.pdf': PDFReader(), '.docx': DocxReader(), ".txt": FlatReader()}
+    reader = SimpleDirectoryReader(input_files=[file_path],
+        required_exts=list(file_extractor.keys()), 
+        file_extractor=file_extractor
+    )
     return reader.load_data()

@@ -4,6 +4,8 @@ from typing import Dict, List
 import numpy as np
 
 from llama_index.core import Document, Settings
+from llama_index.core import VectorStoreIndex
+from llama_index.core.retrievers import VectorIndexRetriever
 
 
 class Ranker:
@@ -23,15 +25,31 @@ class Ranker:
         Returns:
             List[float]: A list of similarity scores.
         """
-        all_redacted_texts = ["\n".join(d.text for d in doc_list) for doc_list in documents]
+        # all_redacted_texts = ["\n".join(d.text for d in doc_list) for doc_list in documents]
         
-        jd_embedding = Settings.embed_model.get_text_embedding(job_description)
-        resume_embeddings = Settings.embed_model.get_text_embedding_batch(all_redacted_texts)
+        # jd_embedding = Settings.embed_model.get_text_embedding(job_description)
+        # resume_embeddings = Settings.embed_model.get_text_embedding_batch(all_redacted_texts)
 
-        scores = []
-        for res_embed in resume_embeddings:
-            similarity = np.dot(res_embed, jd_embedding) / (np.linalg.norm(res_embed) * np.linalg.norm(jd_embedding))
-            scores.append(similarity)
+        # scores = []
+        # for res_embed in resume_embeddings:
+        #     similarity = np.dot(res_embed, jd_embedding) / (np.linalg.norm(res_embed) * np.linalg.norm(jd_embedding))
+        #     scores.append(similarity)
+    
+        cosine_score = []
+        for docs in documents:
+        
+            index = VectorStoreIndex.from_documents(documents=docs, show_progress=True)
+            
+            retriever = VectorIndexRetriever(index=index, similarity_top_k=1)
+            nodes = retriever.retrieve(job_description)
+
+            for i, node in enumerate(nodes, 1):
+                # cosine_score.append(round(node.score if hasattr(node, 'score') else 0.5, 3))
+                cosine_score.append(round(node.score, 3))
+
+            print(f"Cosine score: {cosine_score}")
+
+        scores = cosine_score
         return scores
 
     def llm_score(self, resume_text: str, job_description: str) -> Dict:
@@ -49,12 +67,23 @@ class Ranker:
 
         **IMPORTANT INSTRUCTIONS:**
         1.  **Rate Suitability:** Provide a numerical score between 0.0 (no fit) and 1.0 (perfect fit).
-        2.  **Identify Strengths:** List the top 3-5 key strengths of the candidate that align with the job description.
-        3.  **Identify Gaps:** List the top 3-5 key gaps or areas where the candidate's experience is lacking for the role.
-        4.  **Maintain Fairness:**
+        2. Compare the provided resume against the job description.
+        3. List the candidate's key strengths that align with the job requirements.
+        4. List any potential gaps where the resume does not show experience or skills mentioned in the job description.
+        5. Do not invent information. Base your analysis strictly on the text provided.
+        6.  **Maintain Fairness:**
             -   Do NOT use the candidate's name, or gendered pronouns like "he" or "she". Use "the candidate" instead.
             -   Base your analysis strictly on the skills and experience present in the resume and job description. Do not infer or invent information.
             -   Ignore any Personally Identifiable Information (PII) like contact details, location, etc.
+        7. Follow this exact format — do not add or change headings:
+
+        ### Strengths
+        - Bullet point summarizing a key strength.
+        - Another bullet point.
+
+        ### Gaps
+        - Bullet point summarizing a potential gap.
+        - Another bullet point.
 
         **Job Description:**
         {job_description}
