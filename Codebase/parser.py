@@ -1,3 +1,29 @@
+# Author: Prasanna Badami
+# Date: 25/09/2024
+# Description: This file contains classes for parsing resumes and job descriptions, using both rule-based and LLM-based methods to extract structured information.
+
+# MIT License
+#
+# Copyright (c) 2025 Prasanna Badami
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
 import json
 import re
 from typing import Any, Dict, Optional
@@ -156,11 +182,11 @@ class ResumeParser:
         # Apply fairness filter
         return self._apply_fairness(sections)
 
-    def parse_with_llm(self, resume_text: str) -> Dict[str, Any]:
+    def parse_with_llm(self, doc: str) -> Dict[str, Any]:
         """Uses an LLM to parse a resume.
 
         Args:
-            resume_text (str): The text of the resume.
+            doc (str): The text of the resume.
 
         Returns:
             Dict[str, Any]: A dictionary of parsed resume sections.
@@ -189,8 +215,8 @@ class ResumeParser:
             OUTPUT (as a single, valid JSON object only):
     """
 
-        response_str = self.chat_model.complete(prompt.format(resume_text=resume_text))
-        match = re.search(r"\{.*\}", str(response_str), re.DOTALL)
+        response_str = self.chat_model.complete(prompt.format(resume_text=doc))
+        match = re.search(r"\{.*}", str(response_str), re.DOTALL)
         if match:
             json_str = match.group(0)
             try:
@@ -212,7 +238,8 @@ class JobDescriptionParser:
         """
         self.chat_model = chat_model
 
-    def parse_with_rules(self, jd_text: str) -> str:
+    @staticmethod
+    def parse_with_rules(jd_text: str) -> str:
         """Rule-based parser for job description text.
         Extracts sections: Job Description, Job Requirements, Skills,
         Education, Experience, Responsibilities.
@@ -281,7 +308,7 @@ class JobDescriptionParser:
         """
 
         response_str = self.chat_model.complete(prompt.format(jd_text=jd_text))
-        match = re.search(r"\{.*\}", str(response_str), re.DOTALL)
+        match = re.search(r"\{.*}", str(response_str), re.DOTALL)
         if match:
             json_str = match.group(0)
             try:

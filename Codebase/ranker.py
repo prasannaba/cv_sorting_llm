@@ -1,21 +1,54 @@
+# Author: Prasanna Badami
+# Date: 25/09/2024
+# Description: This file contains the `Ranker` class, which scores resumes against job descriptions using embedding similarity, LLM-based analysis, and a hybrid approach.
+
+# MIT License
+#
+# Copyright (c) 2025 Prasanna Badami
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
 import json
 import re
-from typing import Dict, List
-import numpy as np
+from typing import Dict, List, Optional
+# import numpy as np
 
-from llama_index.core import Document, Settings
+from llama_index.core import Document
 from llama_index.core import VectorStoreIndex
 from llama_index.core.retrievers import VectorIndexRetriever
+from llama_index.core.llms import LLM
 
 
 class Ranker:
     """Scores resumes against job descriptions using different methods."""
 
-    def __init__(self):
-        """Initializes the Ranker."""
-        pass
+    def __init__(self, chat_model: Optional[LLM] = None):
+        """Initializes the Ranker.
 
-    def batch_embedding_score(self, documents: List[List[Document]], job_description: str) -> List[float]:
+        Args:
+            chat_model (Optional[LLM], optional): The language model to use for LLM-based parsing. Defaults to None.
+        """
+        self.chat_model = chat_model
+
+
+    @staticmethod
+    def batch_embedding_score(documents: List[List[Document]], job_description: str) -> List[float]:
         """Calculates similarity score for a batch of documents based on LlamaIndex embeddings.
 
         Args:
@@ -62,6 +95,9 @@ class Ranker:
         Returns:
             Dict: A dictionary containing the score, strengths, and gaps from the LLM.
         """
+        if not self.chat_model:
+            raise ValueError("Chat model must be provided for LLM parsing.")
+
         prompt_template = """
         As an AI expert in HR analysis, your task is to rate the suitability of a resume for a given job description and identify the candidate's strengths and gaps.
 
@@ -101,10 +137,10 @@ class Ranker:
             resume_text=resume_text[:1500]
         )
 
-        response_str = str(Settings.llm.complete(prompt))
+        response_str = str(self.chat_model.complete(prompt))
 
         # Use regex to find the JSON block, potentially within a markdown code block
-        match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```|(\{.*?\})", response_str, re.DOTALL)
+        match = re.search(r"```(?:json)?\s*(\{.*?})\s*```|(\{.*?})", response_str, re.DOTALL)
         if match:
             json_str = match.group(1) or match.group(2)  # Try group 1 (markdown) then group 2 (standalone)
             if json_str:  # Ensure json_str is not None

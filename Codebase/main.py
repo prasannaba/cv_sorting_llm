@@ -1,11 +1,37 @@
+# Author: Prasanna Badami
+# Date: 25/09/2024
+# Description: This file contains the main Streamlit application for the CV Sorting and Ranking App. It handles the user interface, file uploads, model configuration, and processing logic.
+
+# MIT License
+#
+# Copyright (c) 2025 Prasanna Badami
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
 import os
 import time
 import tempfile
-from typing import Optional
+# from typing import Optional
 import sys
 
 import pandas as pd
-import numpy as np
+# import numpy as np
 import streamlit as st
 from llama_index.core import Settings, Document
 from llama_index.core.node_parser import SentenceSplitter
@@ -13,7 +39,7 @@ from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.ollama import Ollama
 
 from evaluation import evaluate_ranking, analyze_performance
-from explain_fit import explain_fit
+# from explain_fit import explain_fit
 from file_loader import load_cv
 from parser import ResumeParser
 from ranker import Ranker
@@ -165,7 +191,7 @@ def main():
 
     process_btn = st.button("▶️ Process Resumes")
 
-    ranker = Ranker()
+    ranker = Ranker(chat_model=llm)
 
     # ------------------------------
     # PROCESSING
@@ -181,6 +207,7 @@ def main():
             valid_files = []
             skipped_files = []
             for f in uploaded_files:
+                # noinspection PyBroadException
                 try:
                     size = f.size
                 except Exception:
@@ -315,8 +342,8 @@ def main():
         st.dataframe(df)
 
         @st.cache_data
-        def convert_df_to_csv(df):
-            return df.to_csv(index=False).encode('utf-8')
+        def convert_df_to_csv(df_input):
+            return df_input.to_csv(index=False).encode('utf-8')
 
         csv = convert_df_to_csv(df)
 
