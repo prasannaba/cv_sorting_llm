@@ -54,6 +54,43 @@ class ResumeParser:
         self.chat_model = chat_model
         self.nlp = nlp
 
+    def _redact_string(self, text: str) -> str:
+        """Helper to redact PII from a single string."""
+        if not isinstance(text, str):
+            return ""
+
+        # Use spaCy for NER-based redaction (Names)
+        doc = self.nlp(text)
+        redacted_text = text
+        # Iterate backwards to avoid index shifting when replacing substrings
+        for ent in reversed(doc.ents):
+            if ent.label_ in ["PERSON"]:
+                redacted_text = (
+                    redacted_text[: ent.start_char]
+                    + f"[{ent.label_}_REDACTED]"
+                    + redacted_text[ent.end_char :]
+                )
+
+        # Regex patterns for things spaCy might miss
+        email_pattern = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+        phone_pattern = re.compile(r"\(?\b\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b")
+        year_pattern = re.compile(r"\b(19|20)\d{2}\b")  # years like 1990, 2021
+        gender_words = {"he", "she", "his", "her", "mr.", "mrs.", "ms.", "male", "female"}
+
+        # Apply regex redactions
+        redacted_text = email_pattern.sub("[EMAIL_REDACTED]", redacted_text)
+        redacted_text = phone_pattern.sub("[PHONE_REDACTED]", redacted_text)
+        redacted_text = year_pattern.sub("[YEAR_REDACTED]", redacted_text)
+
+        # Remove gendered words
+        words = redacted_text.split()
+        filtered_words = [
+            w for w in words if w.lower().strip(".,") not in gender_words
+        ]
+        redacted_text = " ".join(filtered_words)
+
+        return redacted_text.strip()
+
     def _apply_fairness(self, sections: dict) -> dict:
         """Redacts Personally Identifiable Information (PII) from resume sections
         to improve fairness.
@@ -66,51 +103,16 @@ class ResumeParser:
         """
         fair_sections = {}
 
-        # Regex patterns for things spaCy might miss
-        email_pattern = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-        phone_pattern = re.compile(r"\(?\b\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b")
-        year_pattern = re.compile(r"\b(19|20)\d{2}\b")  # years like 1990, 2021
-        gender_words = {"he", "she", "his", "her", "mr.", "mrs.", "ms.", "male", "female"}
-
-        def _redact_string(text: str) -> str:
-            """Helper to redact PII from a single string."""
-            if not text:
-                return ""
-
-            # Use spaCy for NER-based redaction (Names)
-            doc = self.nlp(text)
-            redacted_text = text
-            # Iterate backwards to avoid index shifting when replacing substrings
-            for ent in reversed(doc.ents):
-                if ent.label_ in ["PERSON"]:
-                    redacted_text = (
-                        redacted_text[: ent.start_char]
-                        + f"[{ent.label_}_REDACTED]"
-                        + redacted_text[ent.end_char :]
-                    )
-
-            # Apply regex redactions
-            redacted_text = email_pattern.sub("[EMAIL_REDACTED]", redacted_text)
-            redacted_text = phone_pattern.sub("[PHONE_REDACTED]", redacted_text)
-            redacted_text = year_pattern.sub("[YEAR_REDACTED]", redacted_text)
-
-            # Remove gendered words
-            words = redacted_text.split()
-            filtered_words = [
-                w for w in words if w.lower().strip(".,") not in gender_words
-            ]
-            redacted_text = " ".join(filtered_words)
-
-            return redacted_text.strip()
-
         for section, content in sections.items():
             if isinstance(content, str):
-                fair_sections[section] = _redact_string(content)
+                fair_sections[section] = self._redact_string(content)
             elif isinstance(content, list):
                 # Filter out empty strings after redaction
                 fair_sections[section] = [
-                    redacted for item in content if (redacted := _redact_string(item))
+                    redacted for item in content if (redacted := self._redact_string(item))
                 ]
+            elif isinstance(content, dict):
+                fair_sections[section] = self._apply_fairness(content)
             else:
                 fair_sections[section] = content  # fallback
 

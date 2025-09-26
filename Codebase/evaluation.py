@@ -1,6 +1,7 @@
 # Author: Prasanna Badami
 # Date: 25/09/2024
-# Description: This file contains functions for evaluating the performance of the CV ranking model. It includes metrics such as precision, recall, and MAP.
+# Description: This file contains functions for evaluating the performance of 
+# the CV ranking model. It includes metrics such as precision, recall, and MAP.
 
 # MIT License
 #
@@ -30,6 +31,8 @@
 import numpy as np
 from sklearn.metrics import accuracy_score, precision_score, recall_score
 
+EXCELLENT_MAP_THRESHOLD = 0.75
+GOOD_MAP_THRESHOLD = 0.5
 
 def evaluate_ranking(ranked_results, true_labels, threshold=0.5):
     """
@@ -55,7 +58,9 @@ def evaluate_ranking(ranked_results, true_labels, threshold=0.5):
     precision = precision_score(true_labels, preds, zero_division=0)
     recall = recall_score(true_labels, preds, zero_division=0)
 
-    sorted_labels = [label for _, label in sorted(zip(scores, true_labels), reverse=True)]
+    sorted_labels = [
+        label for _, label in sorted(zip(scores, true_labels), reverse=True)
+    ]
     precisions = []
     correct = 0
     for i, label in enumerate(sorted_labels, start=1):
@@ -85,25 +90,67 @@ def analyze_performance(metrics):
     analysis = "### Performance Analysis\n\n"
 
     # Analyze overall performance based on MAP
-    if metrics["MAP"] >= 0.75:
-        analysis += "- **Overall Performance:** Excellent. The model shows a strong ability to rank relevant CVs highly.\n"
-    elif metrics["MAP"] >= 0.5:
-        analysis += "- **Overall Performance:** Good. The model is effective at ranking, but there is room for improvement.\n"
+    if metrics["MAP"] >= EXCELLENT_MAP_THRESHOLD:
+        analysis += (
+            "- **Overall Performance:** Excellent. The model shows a strong "
+            "ability to rank relevant CVs highly.\n"
+        )
+    elif metrics["MAP"] >= GOOD_MAP_THRESHOLD:
+        analysis += (
+            "- **Overall Performance:** Good. The model is effective at ranking, "
+            "but there is room for improvement.\n"
+        )
     else:
-        analysis += "- **Overall Performance:** Needs Improvement. The model struggles to rank relevant CVs at the top.\n"
+        analysis += (
+            "- **Overall Performance:** Needs Improvement. The model struggles to "
+            "rank relevant CVs at the top.\n"
+        )
 
     # Analyze classification metrics
-    analysis += "- **Accuracy:** Indicates the overall correctness of the fit/not-fit classification.\n"
-    analysis += "- **Precision:** Measures the proportion of identified fits that are actually relevant. A high precision suggests the model is good at not misclassifying irrelevant CVs.\n"
-    analysis += "- **Recall:** Measures the proportion of actual fits that were correctly identified. A high recall suggests the model is good at finding all relevant CVs.\n"
-    analysis += "- **MAP (Mean Average Precision):**  Evaluates the quality of the ranking, rewarding models that place relevant CVs at the top of the list.\n"
+    analysis += (
+        "- **Accuracy:** Indicates the overall correctness of the fit/not-fit "
+        "classification.\n"
+    )
+    analysis += (
+        "- **Precision:** Measures the proportion of identified fits that are "
+        "actually relevant. A high precision suggests the model is good at not "
+        "misclassifying irrelevant CVs.\n"
+    )
+    analysis += (
+        "- **Recall:** Measures the proportion of actual fits that were correctly "
+        "identified. A high recall suggests the model is good at finding all "
+        "relevant CVs.\n"
+    )
+    analysis += (
+        "- **MAP (Mean Average Precision):**  Evaluates the quality of the ranking, "
+        "rewarding models that place relevant CVs at the top of the list.\n"
+    )
 
     # Analyze comparison of different models
     analysis += "\n### Model Comparison\n\n"
-    analysis += "- **Scoring Models (Embedding vs. LLM Direct vs. Hybrid):** Compare the MAP scores across these different scoring approaches. A higher MAP score indicates a better ranking performance. The Hybrid model is generally expected to perform best as it leverages both semantic similarity and LLM-based analysis.\n"
-    analysis += "- **LLM Models:** If evaluations were performed with different underlying LLMs (e.g., 'mistral:7b' vs 'llama3:8b'), analyze how each LLM performs within the 'LLM Direct' and 'Hybrid' scoring modes. Consider factors like response quality, consistency, and computational cost.\n"
+    analysis += (
+        "- **Scoring Models (Embedding vs. LLM Direct vs. Hybrid):** Compare the "
+        "MAP scores across these different scoring approaches. A higher MAP score "
+        "indicates a better ranking performance. The Hybrid model is generally "
+        "expected to perform best as it leverages both semantic similarity and "
+        "LLM-based analysis.\n"
+    )
+    analysis += (
+        "- **LLM Models:** If evaluations were performed with different underlying "
+        "LLMs (e.g., 'mistral:7b' vs 'llama3:8b'), analyze how each LLM performs "
+        "within the 'LLM Direct' and 'Hybrid' scoring modes. Consider factors "
+        "like response quality, consistency, and computational cost.\n"
+    )
     analysis += "\n### Other Qualitative Factors\n\n"
-    analysis += "- **Template Quality:** Assess the quality and consistency of the LLM-generated explanations and extracted information. (Requires manual review).\n"
-    analysis += "- **Information Extraction Robustness:** Evaluate how consistently and accurately key information is extracted from diverse CV formats. (Requires manual review and comparison with ground truth).\n"
+    analysis += (
+        "- **Template Quality:** Assess the quality and consistency of the "
+        "LLM-generated explanations and extracted information. (Requires manual "
+        "review).\n"
+    )
+    analysis += (
+        "- **Information Extraction Robustness:** Evaluate how consistently and "
+        "accurately key information is extracted from diverse CV formats. "
+        "(Requires manual review and comparison with ground truth).\n"
+    )
 
     return analysis

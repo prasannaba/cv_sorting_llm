@@ -1,6 +1,7 @@
 # Author: Prasanna Badami
 # Date: 25/09/2024
-# Description: This file contains a function to load CVs from different file formats (PDF, DOCX, TXT).
+# Description: This file contains a function to load CVs from different file
+# formats (PDF, DOCX, TXT).
 
 # MIT License
 #
@@ -25,11 +26,13 @@
 # SOFTWARE.
 
 from llama_index.core import SimpleDirectoryReader
-from llama_index.readers.file import PDFReader, DocxReader, FlatReader
+from llama_index.readers.file import DocxReader, FlatReader, PDFReader
 
 # ------------------------------
 # FILE LOADER
 # ------------------------------
+
+
 def load_cv(file_path: str):
     """Loads a CV from a file using SimpleDirectoryReader.
 
@@ -39,9 +42,14 @@ def load_cv(file_path: str):
     Returns:
         list: A list of LlamaIndex Document objects.
     """
-    file_extractor = {'.pdf': PDFReader(), '.docx': DocxReader(), ".txt": FlatReader()}
-    reader = SimpleDirectoryReader(input_files=[file_path],
-        required_exts=list(file_extractor.keys()), 
-        file_extractor=file_extractor
+    file_extractor = {
+        ".pdf": PDFReader(),
+        ".docx": DocxReader(),
+        ".txt": FlatReader(),
+    }
+    reader = SimpleDirectoryReader(
+        input_files=[file_path],
+        required_exts=list(file_extractor.keys()),
+        file_extractor=file_extractor,
     )
     return reader.load_data()

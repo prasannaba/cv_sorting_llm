@@ -1,6 +1,8 @@
 # Author: Prasanna Badami
 # Date: 25/09/2024
-# Description: This file contains the main Streamlit application for the CV Sorting and Ranking App. It handles the user interface, file uploads, model configuration, and processing logic.
+# Description: This file contains the main Streamlit application for the CV
+# Sorting and Ranking App. It handles the user interface, file uploads, model
+# configuration, and processing logic.
 
 # MIT License
 #
@@ -25,27 +27,24 @@
 # SOFTWARE.
 
 import os
-import time
-import tempfile
-# from typing import Optional
 import sys
+import tempfile
+import time
 
 import pandas as pd
-# import numpy as np
 import streamlit as st
-from llama_index.core import Settings, Document
+from llama_index.core import Document, Settings
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.ollama import Ollama
+from streamlit import runtime
+from streamlit.web import cli as stcli
 
-from evaluation import evaluate_ranking, analyze_performance
-# from explain_fit import explain_fit
+from evaluation import analyze_performance, evaluate_ranking
 from file_loader import load_cv
 from parser import ResumeParser
 from ranker import Ranker
 
-from streamlit import runtime
-from streamlit.web import cli as stcli
 
 @st.cache_resource
 def get_embeddings_model():
@@ -62,7 +61,9 @@ def get_llm(model: str):
 @st.cache_resource
 def get_parser_llm():
     """Load and cache the LlamaIndex Ollama LLM for parsing."""
-    return Ollama(model='gemma3:1b-it-qat', request_timeout=300.0, temperature=0.1, seed=42)
+    return Ollama(
+        model="gemma3:1b-it-qat", request_timeout=300.0, temperature=0.1, seed=42
+    )
 
 
 def main():
@@ -74,19 +75,30 @@ def main():
     # MODEL CONFIGURATION
     # ------------------------------
     embed_model = get_embeddings_model()
-    
-    models = ['gemma3:1b', 'gemma3:4b', 'gemma3n:latest', 'mistral:7b', 'llama3:8b', 'gpt-oss:20b']
+
+    models = [
+        "gemma3:1b",
+        "gemma3:4b",
+        "gemma3n:latest",
+        "mistral:7b",
+        "llama3:8b",
+        "gpt-oss:20b",
+    ]
     try:
-        default_index = models.index('mistral:7b')
+        default_index = models.index("mistral:7b")
     except ValueError:
         default_index = 0
-    selected_model = st.selectbox("Choose Ollama Model for Analysis:", models, index=default_index)
+    selected_model = st.selectbox(
+        "Choose Ollama Model for Analysis:", models, index=default_index
+    )
 
     try:
         llm = get_llm(selected_model)
     except Exception as e:
-        st.error(f"Could not initialize the Ollama backend for ranking.")
-        st.error("Please ensure the Ollama server is running and correctly configured.")
+        st.error("Could not initialize the Ollama backend for ranking.")
+        st.error(
+            "Please ensure the Ollama server is running and correctly configured."
+        )
         st.error(f"Details: {e}")
         st.stop()
 
@@ -94,7 +106,6 @@ def main():
     Settings.llm = llm
     Settings.embed_model = embed_model
     Settings.node_parser = SentenceSplitter(chunk_size=512, chunk_overlap=50)
-
 
     # ------------------------------
     # Ensure session keys
@@ -118,32 +129,35 @@ def main():
         "Upload CVs (PDF, DOCX, TXT) — Max 5 MB each",
         type=["pdf", "docx", "txt"],
         accept_multiple_files=True,
-        help="Files larger than 5 MB will be skipped"
+        help="Files larger than 5 MB will be skipped",
     )
 
     # ------------------------------
     # JOB DESCRIPTION UPLOAD + EDIT + SAVE/LOAD
     # ------------------------------
-    
+
     st.subheader("📑 Job Description")
 
     jd_file = st.file_uploader(
         "Upload Job Description (TXT)",
         type=["txt"],
         accept_multiple_files=False,
-        key=f"jd_uploader_{st.session_state['jd_uploader_key']}"
+        key=f"jd_uploader_{st.session_state['jd_uploader_key']}",
     )
 
     job_description = st.session_state.job_description
     # If user uploaded a JD file, load it into session state
     if jd_file is not None:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(jd_file.name)[1]) as tmp:
+        with tempfile.NamedTemporaryFile(
+            delete=False, suffix=os.path.splitext(jd_file.name)[1]
+        ) as tmp:
             tmp.write(jd_file.read())
             tmp_path = tmp.name
         st.session_state["temp_files"].append(tmp_path)
-        # Since load_cv now returns LlamaIndex documents, we need to handle it differently
+        # Since load_cv now returns LlamaIndex documents, we need to handle it
+        # differently
         # For now, we just read the text for the text area
-        with open(tmp_path, 'r', encoding='utf-8') as f:
+        with open(tmp_path, "r", encoding="utf-8") as f:
             job_description = f.read()
         st.session_state.job_description = job_description
         st.session_state.jd_file_uploaded = True
@@ -154,9 +168,7 @@ def main():
 
     # --- Then create the text area bound to the session key ---
     st.session_state.job_description = st.text_area(
-        "Job Description (editable)",
-        height=200,
-        value=job_description
+        "Job Description (editable)", height=200, value=job_description
     )
 
     # ------------------------------
@@ -186,7 +198,7 @@ def main():
         "Choose Parser Type:",
         ["Rule-based", "LLM-based (gemma3:1b-it-qat)"],
         index=0,
-        help="Choose 'LLM-based' for more advanced parsing, but it might be slower."
+        help="Choose 'LLM-based' for more advanced parsing, but it might be slower.",
     )
 
     process_btn = st.button("▶️ Process Resumes")
@@ -199,7 +211,10 @@ def main():
     if process_btn:
         if not uploaded_files:
             st.warning("Please upload one or more CV files before processing.")
-        elif not st.session_state.job_description or st.session_state.job_description.strip() == "":
+        elif (
+            not st.session_state.job_description
+            or st.session_state.job_description.strip() == ""
+        ):
             st.warning("Please provide a Job Description before processing.")
         else:
             start_time = time.monotonic()
@@ -229,10 +244,14 @@ def main():
 
             resumes_to_process = []
             resume_debug = {}
-            
-            with st.status("Redacting Personally Identifiable Information (PII) for fairness and removing bias..."):
+
+            with st.status(
+                "Redacting PII for fairness and removing bias..."
+            ):
                 for uploaded_file in valid_files:
-                    with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(uploaded_file.name)[1]) as tmp:
+                    with tempfile.NamedTemporaryFile(
+                        delete=False, suffix=os.path.splitext(uploaded_file.name)[1]
+                    ) as tmp:
                         tmp.write(uploaded_file.read())
                         tmp_path = tmp.name
                     st.session_state["temp_files"].append(tmp_path)
@@ -249,69 +268,98 @@ def main():
                             resume_parser = ResumeParser(chat_model=parser_llm)
                             parsed_resume = resume_parser.parse_with_llm(resume_text)
                         except Exception as e:
-                            st.error(f"Could not initialize the Parser LLM backend.")
-                            st.error("Please ensure the Ollama server is running and correctly configured.")
+                            st.error("Could not initialize the Parser LLM backend.")
+                            st.error(
+                                "Ollama server not running or configured correctly."
+                            )
                             st.error(f"Details: {e}")
                             st.stop()
-                    
+
                     resume_debug[uploaded_file.name] = parsed_resume
 
                     if "error" in parsed_resume:
-                        st.warning(f"LLM-based parsing failed for {uploaded_file.name}. The embedding score will be calculated on the original, unredacted text.")
+                        st.warning(
+                            f"LLM-based parsing failed for {uploaded_file.name}. "
+                            f"Embedding score will be calculated on original text."
+                        )
                         redacted_document_for_embedding = raw_docs
                     else:
                         redacted_text = ""
                         for section, content in parsed_resume.items():
                             if isinstance(content, list):
                                 content_str = "\n".join(str(item) for item in content)
-                                redacted_text += f"\n\n{section.upper()}\n{content_str}"
+                                redacted_text += (
+                                    f"\n\n{section.upper()}\n{content_str}"
+                                )
                             else:
-                                redacted_text += f"\n\n{section.upper()}\n{str(content)}"
-                        
-                        redacted_document_for_embedding = [Document(text=redacted_text)]
-                    
-                    resumes_to_process.append({
-                        "uploaded_file": uploaded_file,
-                        "resume_text": resume_text,
-                        "parsed_resume": parsed_resume,
-                        "redacted_document_for_embedding": redacted_document_for_embedding
-                    })
+                                redacted_text += (
+                                    f"\n\n{section.upper()}\n{str(content)}"
+                                )
+
+                        redacted_document_for_embedding = [
+                            Document(text=redacted_text)
+                        ]
+
+                    resumes_to_process.append(
+                        {
+                            "uploaded_file": uploaded_file,
+                            "resume_text": resume_text,
+                            "parsed_resume": parsed_resume,
+                            "redacted_document_for_embedding":
+                                redacted_document_for_embedding,
+                        }
+                    )
 
             with st.status("Calculating similarity scores..."):
-                all_redacted_docs = [r["redacted_document_for_embedding"] for r in resumes_to_process]
-                embed_scores = ranker.batch_embedding_score(all_redacted_docs, job_description)
+                all_redacted_docs = [
+                    r["redacted_document_for_embedding"] for r in resumes_to_process
+                ]
+                embed_scores = ranker.batch_embedding_score(
+                    all_redacted_docs, job_description
+                )
                 for i, resume_data in enumerate(resumes_to_process):
                     resume_data["embed_score"] = embed_scores[i]
 
             results_data = []
             with st.status("Identifying Strengths and Gaps..."):
                 for resume_data in resumes_to_process:
-                    llm_result = ranker.llm_score(resume_data["resume_text"], job_description)
-                    
+                    llm_result = ranker.llm_score(
+                        resume_data["resume_text"], job_description
+                    )
+
                     qualitative_score = llm_result.get("score", 0.0)
                     strengths = llm_result.get("strengths", [])
                     gaps = llm_result.get("gaps", [])
-                    
-                    hybrid_score = Ranker.hybrid_score(resume_data["embed_score"], qualitative_score)
+                    comments = llm_result.get("comments", [])
+                    hybrid_score = Ranker.hybrid_score(
+                        resume_data["embed_score"], qualitative_score
+                    )
 
-                    summary = resume_data["parsed_resume"].get('summary', resume_data["parsed_resume"].get('Summary', ''))
+                    summary = resume_data["parsed_resume"].get(
+                        "summary", resume_data["parsed_resume"].get("Summary", "")
+                    )
                     if isinstance(summary, list):
                         summary = " ".join(summary)
 
-                    results_data.append({
-                        "Rank": 0,
-                        "CV Name": resume_data["uploaded_file"].name,
-                        "Similarity Score": resume_data["embed_score"],
-                        "Qualitative Score": qualitative_score,
-                        "Hybrid Score": hybrid_score,
-                        "Strengths": "\n".join(strengths),
-                        "Gaps": "\n".join(gaps),
-                        "Parsed Resume (Summary)": summary
-                    })
+                    results_data.append(
+                        {
+                            "Rank": 0,
+                            "CV Name": resume_data["uploaded_file"].name,
+                            "Similarity Score": resume_data["embed_score"],
+                            "Qualitative Score": qualitative_score,
+                            "Hybrid Score": hybrid_score,
+                            "Strengths": "\n".join(strengths),
+                            "Gaps": "\n".join(gaps),
+                            "Comments": comments,
+                            "Parsed Resume (Summary)": summary,
+                        }
+                    )
 
             # Sort by Hybrid Score
-            results_data = sorted(results_data, key=lambda x: x["Hybrid Score"], reverse=True)
-            
+            results_data = sorted(
+                results_data, key=lambda x: x["Hybrid Score"], reverse=True
+            )
+
             # Update ranks
             for i, row in enumerate(results_data):
                 row["Rank"] = i + 1
@@ -329,13 +377,20 @@ def main():
     # ------------------------------
     if "results_data" in st.session_state and st.session_state["results_data"]:
         st.subheader("📊 Ranked CVs")
-        
+
         df = pd.DataFrame(st.session_state["results_data"])
-        
+
         # Set the column order
         column_order = [
-            "Rank", "CV Name", "Similarity Score", "Qualitative Score", 
-            "Hybrid Score", "Strengths", "Gaps", "Parsed Resume (Summary)"
+            "Rank",
+            "CV Name",
+            "Similarity Score",
+            "Qualitative Score",
+            "Hybrid Score",
+            "Strengths",
+            "Gaps",
+            "Comments",
+            "Parsed Resume (Summary)",
         ]
         df = df[column_order]
 
@@ -343,15 +398,15 @@ def main():
 
         @st.cache_data
         def convert_df_to_csv(df_input):
-            return df_input.to_csv(index=False).encode('utf-8')
+            return df_input.to_csv(index=False).encode("utf-8")
 
         csv = convert_df_to_csv(df)
 
         st.download_button(
             label="Download results as CSV",
             data=csv,
-            file_name='ranked_resumes.csv',
-            mime='text/csv',
+            file_name="ranked_resumes.csv",
+            mime="text/csv",
         )
 
     # ------------------------------
@@ -359,22 +414,30 @@ def main():
     # ------------------------------
     st.subheader("📈 Evaluation Metrics")
     st.markdown("Provide ground truth labels for testing:")
-    labels_input = st.text_input("Enter comma-separated labels for each resume (1=fit, 0=not fit)", help="1, 0, 1")
+    labels_input = st.text_input(
+        "Enter comma-separated labels for each resume (1=fit, 0=not fit)",
+        help="1, 0, 1",
+    )
 
     if "results_data" in st.session_state and st.session_state["results_data"]:
         # Adapt the data for the evaluation function
         ranked_cvs_for_eval = [
-            (row["CV Name"], "", row["Hybrid Score"], "") 
+            (row["CV Name"], "", row["Hybrid Score"], "")
             for row in st.session_state["results_data"]
         ]
         n_uploaded = st.session_state.get("n_uploaded", len(ranked_cvs_for_eval))
 
-        true_labels = [int(x) for x in labels_input.split(",") if x.strip().isdigit()]
+        true_labels = [
+            int(x) for x in labels_input.split(",") if x.strip().isdigit()
+        ]
 
         if labels_input and len(true_labels) == 0:
             st.warning("Please enter valid labels (1 or 0).")
         elif labels_input and len(true_labels) != n_uploaded:
-            st.warning(f"⚠️ Number of labels ({len(true_labels)}) must match number of uploaded CVs ({n_uploaded}).")
+            st.warning(
+                f"⚠️ Number of labels ({len(true_labels)}) must match number of "
+                f"uploaded CVs ({n_uploaded})."
+            )
         elif len(true_labels) == n_uploaded:
             metrics = evaluate_ranking(ranked_cvs_for_eval, true_labels)
             st.json(metrics)
@@ -408,6 +471,7 @@ def main():
             st.success(f"Removed {len(removed)} temporary files.")
         else:
             st.info("No temp files to remove.")
+
 
 if __name__ == "__main__":
     # Check if the Streamlit runtime is already active
