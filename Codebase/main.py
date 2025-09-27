@@ -44,7 +44,7 @@ from streamlit.web import cli as stcli
 
 from evaluation import analyze_performance, evaluate_ranking
 from file_loader import load_cv
-from parser import ResumeParser
+from parser import ResumeParser, JobDescriptionParser
 from ranker import Ranker
 
 
@@ -197,8 +197,15 @@ def main():
     # ------------------------------
     # PARSER SELECTION
     # ------------------------------
-    parser_type = st.selectbox(
-        "Choose Parser Type:",
+    resume_parser_type = st.selectbox(
+        "Resume Parser Type:",
+        ["Rule-based", "LLM-based (gemma3:1b-it-qat)"],
+        index=0,
+        help="Choose 'LLM-based' for more advanced parsing, but it might be slower.",
+    )
+
+    jd_parser_type = st.selectbox(
+        "Job Description Parser Type:",
         ["Rule-based", "LLM-based (gemma3:1b-it-qat)"],
         index=0,
         help="Choose 'LLM-based' for more advanced parsing, but it might be slower.",
@@ -222,6 +229,40 @@ def main():
         else:
             start_time = time.monotonic()
             job_description = st.session_state.job_description
+            if jd_parser_type != "Rule-based":
+                try:
+                    jd_index = VectorStoreIndex.from_documents([Document(text=job_description)],
+                                                            transformations=[Settings.node_parser])
+                    jd_query_engine = jd_index.as_query_engine(llm=get_parser_llm())
+                    jd_parser = JobDescriptionParser(parser_guery_engine=jd_query_engine)
+                    parsed_jd = jd_parser.parse_with_llm()
+                    print(f"Parsed JD LLM: {parsed_jd}")
+
+                    if "error" in parsed_jd:
+                        st.warning(
+                            f"LLM-based parsing failed for the Job Description. "
+                            f"Ranking will be based on original text."
+                        )
+                    else:
+                        jd_text = ""
+                        for section, content in parsed_jd.items():
+                            if isinstance(content, list):
+                                content_str = "\n".join(str(item) for item in content)
+                                jd_text += (
+                                    f"\n\n{section.upper()}\n{content_str}"
+                                )
+                            else:
+                                jd_text += (
+                                    f"\n\n{section.upper()}\n{str(content)}"
+                                )
+                        job_description = jd_text
+                except Exception as e:
+                    st.error("Could not initialize the Parser LLM backend for the Job Description.")
+                    st.error(
+                        "Ollama server not running or configured correctly."
+                    )
+                    st.error(f"Details: {e}")
+                    st.stop()
             valid_files = []
             skipped_files = []
             for f in uploaded_files:
@@ -262,7 +303,7 @@ def main():
                     raw_docs = load_cv(tmp_path)
                     resume_text = "\n\n".join([d.text for d in raw_docs])
 
-                    if parser_type == "Rule-based":
+                    if resume_parser_type == "Rule-based":
                         resume_parser = ResumeParser()
                         parsed_resume = resume_parser.parse_with_rules(resume_text)
                     else:  # LLM-based

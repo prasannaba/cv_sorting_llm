@@ -13,13 +13,10 @@ Job Requirements:
     Experience in Python programming language.
     Experience with machine learning and data analysis using Python.
     Experience with cloud-based systems and scalability, efficiency, and reliability.
-    Experience with
-
     Designing, developing, and testing software applications
     Implementing and deploying cloud-based systems
     Collaborating with cross-functional teams
     Communicating effectively with stakeholders
-
     Experience with data analysis using machine learning techniques
 
 Skills:

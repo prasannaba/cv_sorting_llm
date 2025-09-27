@@ -202,9 +202,7 @@ class ResumeParser:
                     pass  # Fall through to the error case
 
         return {
-            "score": 0.0,
-            "strengths": ["Error parsing LLM response"],
-            "gaps": [f"Error: {response_str}"],
+            "placeholder": ""
         }
 
     def parse_with_llm(self) -> Dict[str, Any]:
@@ -239,13 +237,30 @@ class ResumeParser:
 class JobDescriptionParser:
     """Parses job description text to extract structured information."""
 
-    def __init__(self, chat_model: Optional[LLM] = None):
+    def __init__(self, parser_guery_engine=None):
         """Initializes the JobDescriptionParser.
-
         Args:
-            chat_model (Optional[LLM], optional): The language model to use for LLM-based parsing. Defaults to None.
+            parser_guery_engine: query engine
         """
-        self.chat_model = chat_model
+        self.parser_guery_engine = parser_guery_engine
+
+    @staticmethod
+    def convert_json_dict(response_str):
+        # Use regex to find the JSON block, potentially within a markdown code block
+        match = re.search(r"```(?:json)?\s*(\{.*?})\s*```|(\{.*?})", response_str, re.DOTALL)
+        if match:
+            json_str = (
+                    match.group(1) or match.group(2)
+            )  # Try group 1 (markdown) then group 2 (standalone)
+            if json_str:  # Ensure json_str is not None
+                try:
+                    return json.loads(json_str)
+                except json.JSONDecodeError:
+                    pass  # Fall through to the error case
+
+        return {
+            "placeholder": "",
+        }
 
     @staticmethod
     def parse_with_rules(jd_text: str) -> str:
@@ -285,46 +300,33 @@ class JobDescriptionParser:
 
         return json.dumps(extracted, indent=2)
 
-    def parse_with_llm(self, jd_text: str) -> Dict[str, Any]:
+    def parse_with_llm(self) -> Dict[str, Any]:
         """Uses an LLM to parse a job description into structured sections.
 
         Args:
-            jd_text (str): The text of the job description.
+            self: The JobDescriptionParser object.
 
         Returns:
             Dict[str, Any]: A dictionary of parsed job description sections.
         """
-        if not self.chat_model:
+        if not self.parser_guery_engine:
             raise ValueError("Chat model must be provided for LLM parsing.")
 
-        prompt = """
-            Extract the following information from the job description into a JSON dictionary format.
+        m_tag = 'return in JSON format'
+        job_description = self.parser_guery_engine.query(f"What is the job description? {m_tag}")
+        job_requirements = self.parser_guery_engine.query(f"What are the job requirements? {m_tag}")
+        skills = self.parser_guery_engine.query(f"What are the required skills? {m_tag}")
+        education = self.parser_guery_engine.query(f"What is the required education? {m_tag}")
+        experience = self.parser_guery_engine.query(f"What is the required experience? {m_tag}")
+        responsibilities = self.parser_guery_engine.query(f"What are the responsibilities? {m_tag}")
 
-            Extract these sections:
-            - job_description: A general overview of the job.
-            - job_requirements: Specific qualifications and requirements for the role.
-            - skills: Key technical and soft skills needed.
-            - education: Required educational background.
-            - experience: Required years and type of work experience.
-            - responsibilities: The primary duties and responsibilities of the role.
+        list_outputs = [job_description, job_requirements, skills, education, experience, responsibilities]
 
-            If a section is not found, leave its value as an empty string or an empty list.
+        output_dictionary = {}
+        for output in list_outputs:
+            output_dictionary.update(self.convert_json_dict(output.response))
 
-            Job Description:
-            {jd_text}
-
-            OUTPUT (as a single, valid JSON object only):
-        """
-
-        response_str = self.chat_model.complete(prompt.format(jd_text=jd_text))
-        match = re.search(r"\{.*}", str(response_str), re.DOTALL)
-        if match:
-            json_str = match.group(0)
-            try:
-                return json.loads(json_str)
-            except json.JSONDecodeError:
-                pass
-        return {"error": f"Failed to parse LLM response: {response_str}"}
+        return output_dictionary
 
 if __name__ == "__main__":
     # For parsing
