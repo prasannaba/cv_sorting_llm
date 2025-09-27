@@ -1,28 +1,31 @@
-# Author: Prasanna Badami
-# Date: 25/09/2024
-# Description: This file contains classes for parsing resumes and job descriptions, using both rule-based and LLM-based methods to extract structured information.
+"""
+This file contains classes for parsing resumes and job descriptions, using both rule-based and LLM-based methods to extract structured information.
 
-# MIT License
-#
-# Copyright (c) 2025 Prasanna Badami
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+Author: Prasanna Badami
+Date: 25/09/2024
+
+MIT License
+
+Copyright (c) 2025 Prasanna Badami
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
 
 import json
 import re
@@ -45,13 +48,13 @@ except OSError:
 class ResumeParser:
     """Parses resume text to extract structured information."""
 
-    def __init__(self, chat_model: Optional[LLM] = None):
+    def __init__(self, parser_guery_engine = None):
         """Initializes the ResumeParser.
 
         Args:
-            chat_model (Optional[LLM], optional): The language model to use for LLM-based parsing. Defaults to None.
+            parser_guery_engine: query engine
         """
-        self.chat_model = chat_model
+        self.parser_guery_engine = parser_guery_engine
         self.nlp = nlp
 
     def _redact_string(self, text: str) -> str:
@@ -184,49 +187,53 @@ class ResumeParser:
         # Apply fairness filter
         return self._apply_fairness(sections)
 
-    def parse_with_llm(self, doc: str) -> Dict[str, Any]:
+    @staticmethod
+    def convert_json_dict(response_str):
+        # Use regex to find the JSON block, potentially within a markdown code block
+        match = re.search(r"```(?:json)?\s*(\{.*?})\s*```|(\{.*?})", response_str, re.DOTALL)
+        if match:
+            json_str = (
+                    match.group(1) or match.group(2)
+            )  # Try group 1 (markdown) then group 2 (standalone)
+            if json_str:  # Ensure json_str is not None
+                try:
+                    return json.loads(json_str)
+                except json.JSONDecodeError:
+                    pass  # Fall through to the error case
+
+        return {
+            "score": 0.0,
+            "strengths": ["Error parsing LLM response"],
+            "gaps": [f"Error: {response_str}"],
+        }
+
+    def parse_with_llm(self) -> Dict[str, Any]:
         """Uses an LLM to parse a resume.
 
         Args:
-            doc (str): The text of the resume.
+            self: The ResumeParser object.
 
         Returns:
             Dict[str, Any]: A dictionary of parsed resume sections.
         """
-        if not self.chat_model:
+        if not self.parser_guery_engine:
             raise ValueError("Chat model must be provided for LLM parsing.")
 
-        prompt = """
-            You are an expert resume parser. Your task is to extract structured
-            information from a resume.
+        m_tag = 'return in JSON format'
+        summary = self.parser_guery_engine.query(f"What is the Summary of the candidate's resume? Do not include personally identifiable information. {m_tag}")
+        education = self.parser_guery_engine.query(f"What is the candidate's educational background?. {m_tag}")
+        skills = self.parser_guery_engine.query(f"What skills does the candidate have? {m_tag}")
+        projects = self.parser_guery_engine.query(f"Provide details of the project work, {m_tag}")
+        job_responsibilities = self.parser_guery_engine.query(f"What job responsibilities the candidate had or have, {m_tag}")
+        certifications = self.parser_guery_engine.query(f"What certifications does the candidate have? {m_tag}")
 
-            Extract the following information from the resume into a JSON dictionary format.
+        list_outputs = [summary, education, skills, projects, job_responsibilities, certifications]
 
-            Extract these sections:
-            - Summary
-            - Education
-            - Skills
-            - Work Experience
-            - Project Details
-            - Responsibilities
-            - Other Information (for anything that doesn't fit above)
+        output_dictionary = {}
+        for output in list_outputs:
+            output_dictionary.update(self.convert_json_dict(output.response))
 
-            Resume:
-            {resume_text}
-
-            OUTPUT (as a single, valid JSON object only):
-    """
-
-        response_str = self.chat_model.complete(prompt.format(resume_text=doc))
-        match = re.search(r"\{.*}", str(response_str), re.DOTALL)
-        if match:
-            json_str = match.group(0)
-            try:
-                parsed_sections = json.loads(json_str)
-                return self._apply_fairness(parsed_sections)
-            except json.JSONDecodeError:
-                pass
-        return {"error": f"Failed to parse LLM response: {response_str}"}
+        return output_dictionary
 
 
 class JobDescriptionParser:
@@ -320,19 +327,66 @@ class JobDescriptionParser:
         return {"error": f"Failed to parse LLM response: {response_str}"}
 
 if __name__ == "__main__":
-    from llama_index.llms.ollama import Ollama
-
     # For parsing
-    parser_llm = Ollama(model='gemma3:1b-it-qat', request_timeout=120.0)
+    from llama_index.core import VectorStoreIndex, SimpleDirectoryReader, Document
+    from llama_index.core.node_parser import SentenceSplitter
+    from llama_index.llms.ollama import Ollama
+    from llama_index.core import Settings
+    from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+    from llama_index.readers.file import DocxReader, FlatReader, PDFReader
 
-    # Test Resume Parser
-    with open('../data/Small_Resumes_JDs/Resume_2_(Data_Analyst-IT).txt', 'r') as f:
-        resume_text = f.read()
-    resume_parser = ResumeParser(chat_model=parser_llm)
-    print("LLM Resume Parse:", resume_parser.parse_with_llm(resume_text))
+    Settings.llm = Ollama(model="gemma3:1b-it-qat",  request_timeout=300.0, temperature=0, seed=42)
+    Settings.embed_model = HuggingFaceEmbedding(model_name="sentence-transformers/all-mpnet-base-v2")
+    Settings.node_parser = SentenceSplitter(chunk_size=512, chunk_overlap=20)
+    file_extractor = {
+        ".pdf": PDFReader(),
+        ".docx": DocxReader(),
+        ".txt": FlatReader(),
+    }
+    file_path = "./CV_1_(Software_Developer).docx"
+    reader = SimpleDirectoryReader(
+        input_dir=".",
+        input_files=[file_path],
+        required_exts=list(file_extractor.keys()),
+        file_extractor=file_extractor,
+    )
 
-    # Test JD Parser
-    # with open('../data/Small_Resumes_JDs/Job_Description_2_(Data Scientist).txt', 'r') as f:
-    #     jd_text = f.read()
-    # jd_parser = JobDescriptionParser(chat_model=chat)
-    # print("LLM JD Parse:", jd_parser.parse_with_llm(jd_text))
+    # by default the code below calls OpenAI chat, you need to fix this by using Settings.llm
+
+    documents = reader.load_data()
+    # print(documents)
+    resume_text = "\n\n".join([d.text for d in documents])
+    # print(resume_text)
+    index = VectorStoreIndex.from_documents([Document(text=resume_text)])
+
+    query_engine = index.as_query_engine()
+
+    resume_parser = ResumeParser(parser_guery_engine=query_engine)
+    parsed_resume = resume_parser.parse_with_llm()
+    print(parsed_resume)
+
+
+    # m_tag = 'return in JSON format'
+
+    # print(f"Summary: {query_engine.query(f"What is the Summary of the candidate's resume? Do not include personally identifiable information. {m_tag}")}")
+    # print(f"Education: {query_engine.query(f"What is the candidate's educational background?. {m_tag}")}")
+    # print(f"Skills: {query_engine.query(f"What skills does the candidate have? {m_tag}")}")
+    # print(f"Project: {query_engine.query(f"Provide details of the project work, {m_tag}")}")
+    # print(f"Job Responsibilies: {query_engine.query(f"What job responsibilities the candidate had or have, {m_tag}")}")
+    # print(f"Certifications: {query_engine.query(f"What certifications does the candidate have? {m_tag}")}")
+
+    # summary = query_engine.query(f"What is the Summary of the candidate's resume? Do not include personally identifiable information. {m_tag}")
+    # education = query_engine.query(f"What is the candidate's educational background?. {m_tag}")
+    # skills = query_engine.query(f"What skills does the candidate have? {m_tag}")
+    # project = query_engine.query(f"Provide details of the project work, {m_tag}")
+    # job_responsibilies = query_engine.query(f"What job responsibilities the candidate had or have, {m_tag}")
+    # Certifications = query_engine.query(f"What certifications does the candidate have? {m_tag}")
+
+    # list_outputs = [summary, education, skills, project, job_responsibilies]
+    #
+    # output_dictionary = {}
+    # for output in list_outputs:
+    #     output_dictionary.update(ResumeParser.convert_json_dict(output.response))
+
+    # print(f"Output: {json.dumps(output_dictionary, indent=2)}")
+    # print(output_dictionary)

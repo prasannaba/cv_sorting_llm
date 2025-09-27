@@ -1,30 +1,32 @@
-# Author: Prasanna Badami
-# Date: 25/09/2024
-# Description: This file contains the main Streamlit application for the CV
-# Sorting and Ranking App. It handles the user interface, file uploads, model
-# configuration, and processing logic.
+"""
+This file contains the main Streamlit application for the CV Sorting and Ranking App.
+It handles the user interface, file uploads, model configuration, and processing logic.
 
-# MIT License
-#
-# Copyright (c) 2025 Prasanna Badami
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+Author: Prasanna Badami
+Date: 25/09/2024
+
+MIT License
+
+Copyright (c) 2025 Prasanna Badami
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
 
 import os
 import sys
@@ -33,7 +35,7 @@ import time
 
 import pandas as pd
 import streamlit as st
-from llama_index.core import Document, Settings
+from llama_index.core import Document, Settings, VectorStoreIndex
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.ollama import Ollama
@@ -77,6 +79,7 @@ def main():
     embed_model = get_embeddings_model()
 
     models = [
+        "gemma3:1b-it-qat",
         "gemma3:1b",
         "gemma3:4b",
         "gemma3n:latest",
@@ -264,9 +267,11 @@ def main():
                         parsed_resume = resume_parser.parse_with_rules(resume_text)
                     else:  # LLM-based
                         try:
-                            parser_llm = get_parser_llm()
-                            resume_parser = ResumeParser(chat_model=parser_llm)
-                            parsed_resume = resume_parser.parse_with_llm(resume_text)
+                            index = VectorStoreIndex.from_documents([Document(text=resume_text)],
+                                                                    transformations=[Settings.node_parser])
+                            query_engine = index.as_query_engine(llm=get_parser_llm())
+                            resume_parser = ResumeParser(parser_guery_engine=query_engine)
+                            parsed_resume = resume_parser.parse_with_llm()
                         except Exception as e:
                             st.error("Could not initialize the Parser LLM backend.")
                             st.error(
@@ -299,7 +304,7 @@ def main():
                         redacted_document_for_embedding = [
                             Document(text=redacted_text)
                         ]
-
+                        # print(f"Redacted text: {redacted_text}")
                     resumes_to_process.append(
                         {
                             "uploaded_file": uploaded_file,
