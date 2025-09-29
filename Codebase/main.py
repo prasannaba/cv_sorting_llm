@@ -124,7 +124,7 @@ def main():
     ]
     # Set the default model
     try:
-        default_index = models.index("mistral:7b")
+        default_index = models.index("llama3:8b")
     except ValueError:
         default_index = 0
 
@@ -188,35 +188,54 @@ def main():
     # TABS
     # ------------------------------
     # Create tabs for the different sections of the app
-    jd_tab, resumes_tab, results_tab = st.tabs(["📑 Job Description", "📂 Resumes", "📊 Results"])
+    jd_tab, cvs_tab, results_tab = st.tabs(["📑 Job Description", "📂 CVs", "📊 Results"])
 
     # ------------------------------
     # JOB DESCRIPTION TAB
     # ------------------------------
     with jd_tab:
         st.subheader("Job Description")
-        # Create a file uploader for the job description
-        jd_file = st.file_uploader(
-            "Upload Job Description (TXT)",
-            type=["txt"],
-            accept_multiple_files=False,
-            key=f"jd_uploader_{st.session_state['jd_uploader_key']}",
+        
+        jd_source_option = st.radio(
+            "Select Job Description Source",
+            ["📁 Use Default Folder (./)", "📤 Upload File"],
+            horizontal=True,
+            key="jd_source_option"
         )
 
         job_description = st.session_state.get("job_description", "")
-        # If a JD file is uploaded, load it into the session state
-        if jd_file is not None:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(jd_file.name)[1]) as tmp:
-                tmp.write(jd_file.read())
-                tmp_path = tmp.name
-            st.session_state["temp_files"].append(tmp_path)
-            with open(tmp_path, "r", encoding="utf-8") as f:
-                job_description = f.read()
-            st.session_state.job_description = job_description
-            st.session_state.jd_file_uploaded = True
-        elif st.session_state.jd_file_uploaded:
-            # keep existing job_description until user clears
-            pass
+
+        if jd_source_option.startswith("📁"):
+            jd_path = os.path.join(os.getcwd(), "job_description.txt")
+            if os.path.exists(jd_path):
+                with open(jd_path, "r", encoding="utf-8") as f:
+                    job_description = f.read()
+                st.session_state.job_description = job_description
+                st.info(f"Loaded job_description.txt from: `{os.getcwd()}`")
+            else:
+                st.warning(f"No job_description.txt found in current folder: `{os.getcwd()}`")
+                job_description = ""
+                st.session_state.job_description = ""
+        else:
+            jd_file = st.file_uploader(
+                "Upload Job Description (TXT)",
+                type=["txt"],
+                accept_multiple_files=False,
+                key=f"jd_uploader_{st.session_state['jd_uploader_key']}",
+            )
+
+            if jd_file is not None:
+                with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(jd_file.name)[1]) as tmp:
+                    tmp.write(jd_file.read())
+                    tmp_path = tmp.name
+                st.session_state["temp_files"].append(tmp_path)
+                with open(tmp_path, "r", encoding="utf-8") as f:
+                    job_description = f.read()
+                st.session_state.job_description = job_description
+                st.session_state.jd_file_uploaded = True
+            elif st.session_state.jd_file_uploaded:
+                # keep existing job_description until user clears
+                pass
 
         # Create a text area for the job description, bound to the session state
         st.session_state.job_description = st.text_area(
@@ -241,10 +260,10 @@ def main():
                 st.rerun()
 
     # ------------------------------
-    # RESUMES TAB
+    # CVS TAB
     # ------------------------------
-    with resumes_tab:
-        st.subheader("Resumes Input")
+    with cvs_tab:
+        st.subheader("CVs Input")
 
         # Create a radio button to select the resume source
         source_option = st.radio(
@@ -329,7 +348,7 @@ def main():
                 if isinstance(f, str):  # local path
                     try:
                         size = os.path.getsize(f)
-                    except Exception:
+                    except ValueError:
                         size = 0
                     if size > MAX_FILE_SIZE:
                         skipped_files.append((os.path.basename(f), size))
@@ -338,7 +357,7 @@ def main():
                 else:  # Streamlit uploaded file object
                     try:
                         size = f.size
-                    except Exception:
+                    except ValueError:
                         data = f.read()
                         size = len(data)
                         f.seek(0)
