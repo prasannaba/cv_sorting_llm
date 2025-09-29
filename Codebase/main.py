@@ -253,7 +253,7 @@ def main():
             "Job Description (editable)",
             height=220,
             value=st.session_state.get("job_description", ""),
-            key="ui_job_description_text",
+            # key="ui_job_description_text",
         )
 
     with jd_col_right:
@@ -269,7 +269,7 @@ def main():
             else:
                 st.warning("Job Description is empty — nothing to save.")
 
-        if st.button("🗑️ Clear JD", key="ui_clear_jd_btn"):
+        if st.button("🗑️ Clear Uploaded JD", key="ui_clear_jd_btn", help="This works only for uploaded file, to clear JD from default folder, select option Upload File"):
             st.session_state["job_description"] = ""
             st.session_state["jd_reset_counter"] += 1
             st.session_state["jd_file_uploaded"] = False
