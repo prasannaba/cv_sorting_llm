@@ -10,9 +10,22 @@ MIT License
 Copyright (c) 2025 Prasanna Badami
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
-...
-(license body omitted for brevity; keep your original license text)
-...
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 """
 
 import os
@@ -37,7 +50,7 @@ from ranker import Ranker
 
 
 # ------------------------------
-# CACHED MODELS / LLMS (kept as original)
+# CACHED MODELS / LLMS
 # ------------------------------
 @st.cache_resource
 def get_embeddings_model():
@@ -85,14 +98,17 @@ def is_streamlit_uploaded_file(obj):
 # ------------------------------
 def main():
     """Main function to run the Streamlit application."""
+    # Configure the Streamlit page
     st.set_page_config(page_title="CV Sorting with LLMs", layout="wide")
     st.title("📄 CV Sorting and Ranking App")
 
     # ------------------------------
-    # MODEL CONFIGURATION (top-row compact)
+    # MODEL CONFIGURATION
     # ------------------------------
+    # Load the embeddings model
     embed_model = get_embeddings_model()
 
+    # Define the list of available models
     models = [
         "gemma3:1b-it-qat",
         "gemma3:1b",
@@ -102,12 +118,13 @@ def main():
         "llama3:8b",
         "gpt-oss:20b",
     ]
+    # Set the default model
     try:
         default_index = models.index("mistral:7b")
     except ValueError:
         default_index = 0
 
-    # compact single row for model + parsers
+    # Create a container for the model and parser selection
     with st.container():
         col_a, col_b, col_c, col_d = st.columns([3, 3, 3, 1])
         with col_a:
@@ -131,7 +148,7 @@ def main():
         with col_d:
             st.write("")  # slim placeholder to keep compact look
 
-    # initialize LLM (cached)
+    # Initialize the LLM
     try:
         llm = get_llm(selected_model)
     except Exception as e:
@@ -146,8 +163,9 @@ def main():
     Settings.node_parser = SentenceSplitter(chunk_size=512, chunk_overlap=50)
 
     # ------------------------------
-    # Ensure session keys
+    # SESSION STATE INITIALIZATION
     # ------------------------------
+    # Ensure all necessary session state keys are initialized
     if "job_description" not in st.session_state:
         st.session_state["job_description"] = ""
     if "temp_files" not in st.session_state:
@@ -159,11 +177,13 @@ def main():
     if "jd_file_uploaded" not in st.session_state:
         st.session_state["jd_file_uploaded"] = False
 
+    # Define the maximum file size for uploads
     MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB limit
 
     # ------------------------------
-    # TABS: Job Description | Resumes | Results
+    # TABS
     # ------------------------------
+    # Create tabs for the different sections of the app
     jd_tab, resumes_tab, results_tab = st.tabs(["📑 Job Description", "📂 Resumes", "📊 Results"])
 
     # ------------------------------
@@ -171,6 +191,7 @@ def main():
     # ------------------------------
     with jd_tab:
         st.subheader("Job Description")
+        # Create a file uploader for the job description
         jd_file = st.file_uploader(
             "Upload Job Description (TXT)",
             type=["txt"],
@@ -179,7 +200,7 @@ def main():
         )
 
         job_description = st.session_state.get("job_description", "")
-        # If user uploaded a JD file, load it into session state
+        # If a JD file is uploaded, load it into the session state
         if jd_file is not None:
             with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(jd_file.name)[1]) as tmp:
                 tmp.write(jd_file.read())
@@ -193,11 +214,12 @@ def main():
             # keep existing job_description until user clears
             pass
 
-        # editable text area bound to session key
+        # Create a text area for the job description, bound to the session state
         st.session_state.job_description = st.text_area(
             "Job Description (editable)", height=200, value=job_description
         )
 
+        # Create buttons for saving and clearing the job description
         col1, col2 = st.columns([1, 1])
         with col1:
             if st.button("💾 Save JD to Current Directory"):
@@ -220,13 +242,14 @@ def main():
     with resumes_tab:
         st.subheader("Resumes Input")
 
+        # Create a radio button to select the resume source
         source_option = st.radio(
             "Select Resume Source",
             ["📁 Use Default Folder (./)", "📤 Upload Files"],
             horizontal=True,
         )
 
-        # gather input files depending on chosen source
+        # Gather input files depending on the chosen source
         input_files = []
         if source_option.startswith("📁"):
             cwd = os.getcwd()
@@ -250,13 +273,14 @@ def main():
                 st.info(f"{len(uploaded_files)} file(s) selected for upload")
                 input_files = uploaded_files
 
+        # Create a button to process the resumes
         process_btn = st.button("▶️ Process Resumes")
 
     # ------------------------------
-    # PROCESSING (keeps original logic but supports both uploaded files and local paths)
+    # PROCESSING
     # ------------------------------
     if process_btn:
-        # validations
+        # Validate that resumes and a job description have been provided
         if not input_files:
             st.warning("No resumes selected. Choose a source and select resumes.")
         elif not st.session_state.get("job_description", "").strip():
@@ -265,7 +289,7 @@ def main():
             start_time = time.monotonic()
             job_description = st.session_state["job_description"]
 
-            # If JD parser is LLM-based, try to parse JD first (original behavior)
+            # If the JD parser is LLM-based, parse the job description first
             if jd_parser_type != "Rule-based":
                 try:
                     jd_index = VectorStoreIndex.from_documents([Document(text=job_description)],
@@ -296,7 +320,7 @@ def main():
             valid_files = []
             skipped_files = []
 
-            # normalize and apply size checks
+            # Normalize and apply size checks to the input files
             for f in input_files:
                 if isinstance(f, str):  # local path
                     try:
@@ -319,27 +343,29 @@ def main():
                     else:
                         valid_files.append(f)
 
+            # Display a warning for any skipped files
             if skipped_files:
                 with st.expander("⚠️ Skipped files (too large)"):
                     for name, size in skipped_files:
                         st.write(f"{name} — {round(size/1024/1024, 2)} MB (skipped)")
 
+            # Stop if there are no valid files to process
             if not valid_files:
                 st.error("No valid files to process after applying the 5 MB limit.")
                 st.stop()
 
-            # prepare Ranker
+            # Initialize the Ranker
             ranker = Ranker(chat_model=llm)
 
             resumes_to_process = []
             resume_debug = {}
 
+            # Redact PII from the resumes
             with st.status("Redacting PII for fairness and removing bias..."):
                 for input_item in valid_files:
-                    # when uploaded by user: write temp file and use path
+                    # If the file was uploaded by the user, write it to a temporary file
                     if is_streamlit_uploaded_file(input_item):
                         uploaded_file = input_item
-                        # write to temp file
                         with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(uploaded_file.name)[1]) as tmp:
                             tmp.write(uploaded_file.read())
                             tmp_path = tmp.name
@@ -348,13 +374,13 @@ def main():
                         resume_text = "\n\n".join([d.text for d in raw_docs])
                         display_name = uploaded_file.name
                     else:
-                        # input_item is a path on disk
+                        # The input item is a path on disk
                         file_path = input_item
                         raw_docs = load_cv(file_path)
                         resume_text = "\n\n".join([d.text for d in raw_docs])
                         display_name = os.path.basename(file_path)
 
-                    # parse resume (rule-based or LLM-based)
+                    # Parse the resume using the selected parser
                     if resume_parser_type == "Rule-based":
                         resume_parser = ResumeParser()
                         parsed_resume = resume_parser.parse_with_rules(resume_text)
@@ -373,9 +399,9 @@ def main():
 
                     resume_debug[display_name] = parsed_resume
 
-                    # prepare redacted document(s) for embedding
+                    # Prepare the redacted document for embedding
                     if "error" in parsed_resume:
-                        # fallback to raw docs for embeddings
+                        # Fallback to raw docs for embeddings if parsing fails
                         redacted_document_for_embedding = raw_docs
                     else:
                         redacted_text = ""
@@ -387,6 +413,7 @@ def main():
                                 redacted_text += f"\n\n{section.upper()}\n{str(content)}"
                         redacted_document_for_embedding = [Document(text=redacted_text)]
 
+                    # Add the resume to the list of resumes to be processed
                     resumes_to_process.append(
                         {
                             "display_name": display_name,
@@ -396,14 +423,14 @@ def main():
                         }
                     )
 
-            # Embedding similarity scoring
+            # Calculate the embedding similarity scores
             with st.status("Calculating similarity scores..."):
                 all_redacted_docs = [r["redacted_document_for_embedding"] for r in resumes_to_process]
                 embed_scores = ranker.batch_embedding_score(all_redacted_docs, job_description)
                 for i, resume_data in enumerate(resumes_to_process):
                     resume_data["embed_score"] = embed_scores[i]
 
-            # LLM qualitative scoring and hybrid score
+            # Calculate the LLM qualitative scores and hybrid scores
             results_data = []
             with st.status("Identifying Strengths and Gaps..."):
                 for resume_data in resumes_to_process:
@@ -419,6 +446,7 @@ def main():
                     if isinstance(summary, list):
                         summary = " ".join(summary)
 
+                    # Add the results to the results data
                     results_data.append(
                         {
                             "Rank": 0,
@@ -433,14 +461,14 @@ def main():
                         }
                     )
 
-            # Sort by Hybrid Score
+            # Sort the results by the hybrid score
             results_data = sorted(results_data, key=lambda x: x["Hybrid Score"], reverse=True)
 
-            # Update ranks
+            # Update the ranks
             for i, row in enumerate(results_data):
                 row["Rank"] = i + 1
 
-            # store results in session
+            # Store the results in the session state
             st.session_state["results_data"] = results_data
             st.session_state["n_uploaded"] = len(valid_files)
             st.session_state["resume_debug"] = resume_debug
@@ -450,7 +478,7 @@ def main():
             st.success(f"Processed {len(valid_files)} CVs in {duration:.2f} seconds.")
 
     # ------------------------------
-    # RESULTS TAB (display)
+    # RESULTS TAB
     # ------------------------------
     with results_tab:
         if "results_data" in st.session_state and st.session_state["results_data"]:
@@ -472,11 +500,12 @@ def main():
             ]
             df = df[column_order]
 
-            # Convert before display
+            # Convert the dataframe to be Arrow-compatible
             df_clean = make_arrow_compatible(df)
 
             st.dataframe(df_clean)
 
+            # Create a download button for the results
             @st.cache_data
             def convert_df_to_csv(df_input):
                 return df_input.to_csv(index=False).encode("utf-8")
@@ -499,6 +528,7 @@ def main():
         st.markdown("---")
         st.subheader("📈 Evaluation Metrics")
         st.markdown("Provide ground truth labels for testing:")
+        # Create a text input for the ground truth labels
         labels_input = st.text_input(
             "Enter comma-separated labels for each resume (1=fit, 0=not fit)",
             help="Example: 1,0,1",
@@ -512,6 +542,7 @@ def main():
 
             true_labels = [int(x) for x in labels_input.split(",") if x.strip().isdigit()]
 
+            # Validate the ground truth labels
             if labels_input and len(true_labels) == 0:
                 st.warning("Please enter valid labels (1 or 0).")
             elif labels_input and len(true_labels) != n_uploaded:
@@ -519,6 +550,7 @@ def main():
                     f"⚠️ Number of labels ({len(true_labels)}) must match number of uploaded CVs ({n_uploaded})."
                 )
             elif len(true_labels) == n_uploaded:
+                # Evaluate the ranking and display the metrics
                 metrics = evaluate_ranking(ranked_cvs_for_eval, true_labels)
                 st.json(metrics)
                 analysis = analyze_performance(metrics)
@@ -561,7 +593,7 @@ def main():
 
 
 if __name__ == "__main__":
-    # Keep your original runtime guard so Streamlit doesn't restart unnecessarily
+    # This block of code is executed when the script is run directly
     if runtime.exists():
         main()
     else:

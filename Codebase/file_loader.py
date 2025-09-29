@@ -44,14 +44,17 @@ def load_cv(file_path: str):
     Returns:
         list: A list of LlamaIndex Document objects.
     """
+    # Define file extractors for different file types
     file_extractor = {
         ".pdf": PDFReader(),
         ".docx": DocxReader(),
         ".txt": FlatReader(),
     }
+    # Create a SimpleDirectoryReader to read the CV file
     reader = SimpleDirectoryReader(
         input_files=[file_path],
         required_exts=list(file_extractor.keys()),
         file_extractor=file_extractor,
     )
+    # Load the data from the file and return it
     return reader.load_data()

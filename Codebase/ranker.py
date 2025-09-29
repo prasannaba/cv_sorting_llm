@@ -63,7 +63,7 @@ class Ranker:
         Returns:
             List[float]: A list of similarity scores.
         """
-        # all_redacted_texts = ["
+        # all_redacted_texts = ""
         # ".join(d.text for d in doc_list) for doc_list in documents]
 
         # jd_embedding = Settings.embed_model.get_text_embedding(job_description)
@@ -170,8 +170,8 @@ class Ranker:
         )
         if match:
             json_str = (
-                match.group(1) or match.group(2)
-            )  # Try group 1 (markdown) then group 2 (standalone)
+                match.group(1) or match.group(2) # Try group 1 (markdown) then group 2 (standalone)
+            )
             if json_str:  # Ensure json_str is not None
                 try:
                     return json.loads(json_str)
