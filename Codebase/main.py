@@ -32,6 +32,7 @@ import os
 import sys
 import tempfile
 import time
+from datetime import datetime
 
 import pandas as pd
 import json
@@ -535,10 +536,15 @@ def main():
 
             csv = convert_df_to_csv(df)
 
+            # Add selected LLM name suffix to report to help distinguish between reports from different models
+            suffix_file_name = str(selected_model).replace(":", "_")
+            # Add day and time suffixes to report to help distinguish runs.
+            suffix_date_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
             st.download_button(
                 label="⬇️ Download results as CSV",
                 data=csv,
-                file_name="ranked_resumes.csv",
+                file_name=f"ranked_CVs_{suffix_file_name}_{suffix_date_time}.csv",
                 mime="text/csv",
             )
 
