@@ -526,7 +526,7 @@ def main():
             # Convert the dataframe to be Arrow-compatible
             df_clean = make_arrow_compatible(df)
 
-            st.dataframe(df_clean)
+            st.dataframe(df_clean, row_height=100)
 
             # Create a download button for the results
             @st.cache_data

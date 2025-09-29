@@ -1,0 +1,62 @@
+JOB TITLE: AI/ML Engineer - Large Language Models (LLM) Development
+
+JOB SUMMARY:
+We are seeking a highly skilled and motivated AI/ML Engineer to join our team, focusing on the end-to-end lifecycle of Large Language Model (LLM) applications. The ideal candidate will possess deep expertise in Python, machine learning principles, and modern deep learning frameworks, with a proven ability to deploy robust, scalable, and high-performance AI solutions in a production environment.
+
+--- SECTION: JOB REQUIREMENTS ---
+
+[MINIMUM EXPERIENCE]
+* Professional Experience: 2+ years in developing and deploying AI/ML systems in production.
+* LLM/NLP Development: 2+ years experience in building and testing LLM applications, including Prompt Engineering and Retrieval-Augmented Generation (RAG) architectures.
+* ML Frameworks: 2+ years experience with NumPy, Pandas, Scikit-learn, and a major deep learning framework (PyTorch or TensorFlow).
+
+[EDUCATION]
+* Degree: Bachelor’s or Master’s in Computer Science, Data Science, Engineering, or a closely related quantitative field.
+
+[TECHNOLOGIES]
+* Cloud/MLOps: Familiarity with cloud platforms (AWS, Azure, or GCP) and MLOps practices (Docker, Kubernetes, model serving).
+* Data Handling: Experience working with large, unstructured datasets, SQL, and vector database systems.
+* Software Engineering: Solid understanding of version control (Git) and automated testing principles.
+
+--- SECTION: SKILLS & TECHNICAL PROFICIENCIES ---
+
+[PROGRAMMING LANGUAGES]
+* Python (Expert)
+* SQL
+* Shell/Bash Scripting
+* PowerShell Scripting
+
+[FRAMEWORKS & LIBRARIES]
+* Machine Learning: NumPy, Pandas, SciPy, Scikit-learn, Matplotlib
+* Deep Learning: PyTorch, TensorFlow/Keras
+* LLM Ecosystem: Hugging Face Transformers, LangChain, LlamaIndex
+* LLM APIs: OpenAI APIs, Ollama (for local/open-source models)
+
+[ML/AI CONCEPTS]
+* Machine Learning Algorithms
+* Deep Learning Architectures (Transformers, RNNs)
+* Statistical Modeling
+* Prompt Engineering
+* Retrieval-Augmented Generation (RAG)
+* Model Fine-Tuning (LoRA, QLoRA)
+
+[OPERATING ENVIRONMENTS]
+* Linux
+* Microsoft Windows
+* WSL2 (Windows Subsystem for Linux)
+* Docker, Kubernetes
+* Git Version Control
+
+[PROFESSIONAL SKILLS]
+* Analytical Problem-Solving
+* Cross-functional Collaboration
+* Technical Communication (written and verbal)
+
+--- SECTION: CORE RESPONSIBILITIES ---
+
+* LLM System Design: Architect, develop, and implement robust, production-ready LLM-powered applications and microservices using Python.
+* Model Lifecycle Management: Manage the full model lifecycle, including data preprocessing, feature engineering, model training, fine-tuning, and deployment.
+* Scalability & MLOps: Implement and maintain MLOps pipelines for automated deployment, monitoring (latency, drift), and optimization of AI models in a cloud environment.
+* RAG and Knowledge Integration: Design and implement advanced RAG systems to effectively integrate LLMs with internal knowledge bases for domain-specific tasks.
+* Quality and Testing: Ensure high-quality code through code reviews, automated testing, and systematic performance benchmarking (A/B testing, evaluation metrics).
+* Collaboration & Strategy: Partner with product teams to translate business requirements into technical AI solutions and communicate project trade-offs and progress to stakeholders.
