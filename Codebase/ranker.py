@@ -93,13 +93,12 @@ class Ranker:
         scores = cosine_score
         return scores
 
-    def llm_score(self, resume_text: str, job_description: str, cosine_score: float) -> Dict:
+    def llm_score(self, resume_text: str, job_description: str) -> Dict:
         """Uses an LLM to score the fit and provide strengths and gaps.
 
         Args:
             resume_text (str): The text of the resume.
             job_description (str): The text of the job description.
-            cosine_score (List[float]): The embeddedscore for a resume
 
         Returns:
             Dict: A dictionary containing the score, strengths, and gaps from the LLM.
@@ -114,7 +113,7 @@ class Ranker:
 
         **IMPORTANT INSTRUCTIONS:**
         1.  **Rate Suitability:** Provide a numerical score between 0.0 (no fit)
-        and 1.0 (perfect fit). Take into account calculated cosine smiliarity: {cosine_score}
+        and 1.0 (perfect fit).
         2. **Provide Comments:** Write a brief, neutral summary explaining the score.
         3. Compare the provided sections in **Resume** against the relevant sections in **Job Description**.
         4. List the candidate's key strengths that align with the **Job Description**.
@@ -158,7 +157,7 @@ class Ranker:
         """
 
         prompt = prompt_template.format(
-            job_description=job_description, resume_text=resume_text[:1500], cosine_score=cosine_score
+            job_description=job_description, resume_text=resume_text[:1500],
         )
 
         response_str = str(self.chat_model.complete(prompt))
