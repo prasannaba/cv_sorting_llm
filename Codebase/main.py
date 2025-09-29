@@ -407,7 +407,7 @@ def main():
             results_data = []
             with st.status("Identifying Strengths and Gaps..."):
                 for resume_data in resumes_to_process:
-                    llm_result = ranker.llm_score(resume_data["resume_text"], job_description)
+                    llm_result = ranker.llm_score(resume_data["resume_text"], job_description, cosine_score=resume_data["embed_score"])
 
                     qualitative_score = llm_result.get("score", 0.0)
                     strengths = llm_result.get("strengths", [])

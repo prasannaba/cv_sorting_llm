@@ -277,15 +277,21 @@ class JobDescriptionParser:
         # Normalize text
         text = jd_text.strip()
 
-        # Define regex patterns for sections
         patterns = {
-            "job_description": r"(?:Job Description|About the Role|Position Overview)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
-            "job_requirements": r"(?:Job Requirements|Requirements|Qualifications)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
-            "skills": r"(?:Skills|Technical Skills|Key Skills)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
-            "education": r"(?:Education|Educational Qualifications|Qualification)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
-            "experience": r"(?:Experience)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
-            "responsibilities": r"(?:Responsibilities|Duties|Key Responsibilities|Role and Responsibilities)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",  # noqa: E501
+            "JOB TITLE": r"(?:JOB TITLE|Job Title|Job Description|About the Role|Position Overview)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "JOB SUMMARY": r"(?:JOB SUMMARY|Job Requirements|Requirements|Qualifications)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "MINIMUM EXPERIENCE": r"(?:MINIMUM EXPERIENCE)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "EDUCATION": r"(?:EDUCATION|Education|Educational Qualifications|Qualification)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "TECHNOLOGIES": r"(?:TECHNOLOGIES|Skills|Technical Skills|Key Skills)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "PROGRAMMING LANGUAGES": r"(?:PROGRAMMING LANGUAGES|Programming Languages|Programming|Languages)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "FRAMEWORKS & LIBRARIES": r"(?:FRAMEWORKS & LIBRARIES|FRAMEWORKS|LIBRARIES)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "ML/AI CONCEPTS": r"(?:ML/AI CONCEPTS|CONCEPTS)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "OPERATING ENVIRONMENTS": r"(?:OPERATING ENVIRONMENTS|OPERATING SYSTEMS|ENVIRONMENTS)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "PROFESSIONAL SKILLS": r"(?:PROFESSIONAL SKILLS|)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "EXPERIENCE": r"(?:EXPERIENCE|WORK EXPERIENCE|Work Experience)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            "RESPONSIBILITIES": r"(?:RESPONSIBILITIES|Duties|Key Responsibilities|Role and Responsibilities|CORE RESPONSIBILITIES)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",  # noqa: E501
         }
+        # Define regex patterns for sections
 
         extracted = {}
         for section, pattern in patterns.items():
@@ -300,7 +306,7 @@ class JobDescriptionParser:
 
         return json.dumps(extracted, indent=2)
 
-    def parse_with_llm(self) -> Dict[str, Any]:
+    def parse_with_llm(self) -> dict[Any, Any]:
         """Uses an LLM to parse a job description into structured sections.
 
         Args:
@@ -320,32 +326,79 @@ class JobDescriptionParser:
         experience = self.parser_guery_engine.query(f"What is the required experience? {m_tag}")
         responsibilities = self.parser_guery_engine.query(f"What are the responsibilities? {m_tag}")
 
-        list_outputs = [job_description, job_requirements, skills, education, experience, responsibilities]
+        # 1. Job Title
+        query_job_title = self.parser_guery_engine.query(f"What is the job title? {m_tag}")
+        # Output: "What is the job title? return in JSON format"
+
+        # 2. Job Summary
+        query_job_summary = self.parser_guery_engine.query(f"What is the job summary? {m_tag}")
+        # Output: "What is the job summary? return in JSON format"
+
+        # 3. Minimum Experience
+        query_minimum_experience = self.parser_guery_engine.query(f"What is the minimum experience required, including years and specific areas? {m_tag}")
+        # Output: "What is the minimum experience required, including years and specific areas? return in JSON format"
+
+        # 4. Education
+        query_education = self.parser_guery_engine.query(f"What is the required education (degree and field)? {m_tag}")
+        # Output: "What is the required education (degree and field)? return in JSON format"
+
+        # 5. Required Technologies
+        query_required_technologies = self.parser_guery_engine.query(f"What are the required technologies? {m_tag}")
+        # Output: "What are the required technologiess? return in JSON format"
+
+        # 6. Programming Languages
+        query_programming_languages = self.parser_guery_engine.query(f"What are the required programming languages? {m_tag}")
+        # Output: "What are the required programming languages? return in JSON format"
+
+        # 7. Frameworks and Libraries
+        query_frameworks_and_libraries = self.parser_guery_engine.query("What are the required frameworks and libraries? {m_tag}")
+        # Output: "What are the required frameworks and libraries (ML, Deep Learning, and LLM Ecosystem)? return in JSON format"
+
+        # 8. ML/AI Concepts
+        query_ml_ai_concepts = self.parser_guery_engine.query(f"What are the required ML and AI concepts? {m_tag}")
+        # Output: "What are the required ML and AI concepts? return in JSON format"
+
+        # 9. Operating Environments
+        query_operating_environments = self.parser_guery_engine.query(f"What are the required operating environments and related tools (Docker, Kubernetes, Git)? {m_tag}")
+        # Output: "What are the required operating environments and related tools (Docker, Kubernetes, Git)? return in JSON format"
+
+        # 10. Core Responsibilities
+        query_core_responsibilities = self.parser_guery_engine.query(f"What are the core responsibilities? {m_tag}")
+        # Output: "What are the core responsibilities? return in JSON format"
+
+        list_outputs = [job_description, job_requirements, skills, education, experience, responsibilities,
+                        query_job_title, query_job_summary, query_minimum_experience, query_education, query_required_technologies,
+                        query_programming_languages, query_frameworks_and_libraries, query_ml_ai_concepts, query_operating_environments,
+                        query_core_responsibilities
+                        ]
 
         output_dictionary = {}
         for output in list_outputs:
             output_dictionary.update(self.convert_json_dict(output.response))
 
+        # return json.dumps(output_dictionary, indent=2)
         return output_dictionary
-
 if __name__ == "__main__":
     # For parsing
-    from llama_index.core import VectorStoreIndex, SimpleDirectoryReader, Document
+    from llama_index.core import VectorStoreIndex, SimpleDirectoryReader, Document, QueryBundle
     from llama_index.core.node_parser import SentenceSplitter
     from llama_index.llms.ollama import Ollama
     from llama_index.core import Settings
     from llama_index.embeddings.huggingface import HuggingFaceEmbedding
     from llama_index.readers.file import DocxReader, FlatReader, PDFReader
+    from sentence_transformers import SentenceTransformer, util
+    from llama_index.core.retrievers import VectorIndexRetriever
 
     Settings.llm = Ollama(model="gemma3:1b-it-qat",  request_timeout=300.0, temperature=0, seed=42)
     Settings.embed_model = HuggingFaceEmbedding(model_name="sentence-transformers/all-mpnet-base-v2")
     Settings.node_parser = SentenceSplitter(chunk_size=512, chunk_overlap=20)
+
     file_extractor = {
         ".pdf": PDFReader(),
         ".docx": DocxReader(),
         ".txt": FlatReader(),
     }
-    file_path = "./CV_1_(Software_Developer).docx"
+    file_path = "./jd_new.txt"
     reader = SimpleDirectoryReader(
         input_dir=".",
         input_files=[file_path],
@@ -357,16 +410,37 @@ if __name__ == "__main__":
 
     documents = reader.load_data()
     # print(documents)
-    resume_text = "\n\n".join([d.text for d in documents])
-    # print(resume_text)
-    index = VectorStoreIndex.from_documents([Document(text=resume_text)])
+    # resume_text = "\n\n".join([d.text for d in documents])
+    # # print(resume_text)
+    # index = VectorStoreIndex.from_documents([Document(text=resume_text)])
+
+    # query_engine = index.as_query_engine()
+
+    # resume_parser = ResumeParser(parser_guery_engine=query_engine)
+    # parsed_resume = resume_parser.parse_with_llm()
+    # print(parsed_resume)
+
+    jd_text = "\n\n".join([d.text for d in documents])
+    # print(jd_text)
+    index = VectorStoreIndex.from_documents([Document(text=jd_text)])
 
     query_engine = index.as_query_engine()
 
-    resume_parser = ResumeParser(parser_guery_engine=query_engine)
-    parsed_resume = resume_parser.parse_with_llm()
-    print(parsed_resume)
+    jd_parser = JobDescriptionParser(parser_guery_engine=query_engine)
+    parsed_jd = jd_parser.parse_with_rules(jd_text=jd_text)
+    print(parsed_jd)
 
+    retriever = VectorIndexRetriever(index=index, similarity_top_k=1)
+    nodes = retriever.retrieve(parsed_jd)
+    print(nodes)
+
+    cosine_score = []
+    for i, node in enumerate(nodes, 1):
+        # cosine_score.append(round(node.score if hasattr(
+        # node, 'score') else 0.5, 3))
+        cosine_score.append(round(node.score, 3))
+
+    print(f"Cosine score: {cosine_score}")
 
     # m_tag = 'return in JSON format'
 
