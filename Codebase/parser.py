@@ -29,10 +29,9 @@ SOFTWARE.
 
 import json
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 import spacy
-from llama_index.core.llms import LLM
 
 # ------------------------------
 # LOAD NLP MODEL
@@ -377,106 +376,3 @@ class JobDescriptionParser:
             output_dictionary.update(self.convert_json_dict(output.response))
 
         return output_dictionary
-
-# This block of code is executed when the script is run directly
-if __name__ == "__main__":
-    # Import necessary libraries for parsing
-    from llama_index.core import VectorStoreIndex, SimpleDirectoryReader, Document, QueryBundle
-    from llama_index.core.node_parser import SentenceSplitter
-    from llama_index.llms.ollama import Ollama
-    from llama_index.core import Settings
-    from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-    from llama_index.readers.file import DocxReader, FlatReader, PDFReader
-    from sentence_transformers import SentenceTransformer, util
-    from llama_index.core.retrievers import VectorIndexRetriever
-
-    # Configure the LLM, embedding model, and node parser
-    Settings.llm = Ollama(model="gemma3:1b-it-qat",  request_timeout=300.0, temperature=0, seed=42)
-    Settings.embed_model = HuggingFaceEmbedding(model_name="sentence-transformers/all-mpnet-base-v2")
-    Settings.node_parser = SentenceSplitter(chunk_size=512, chunk_overlap=20)
-
-    # Define file extractors for different file types
-    file_extractor = {
-        ".pdf": PDFReader(),
-        ".docx": DocxReader(),
-        ".txt": FlatReader(),
-    }
-    file_path = "./jd_new.txt"
-    # Create a SimpleDirectoryReader to read the job description file
-    reader = SimpleDirectoryReader(
-        input_dir=".",
-        input_files=[file_path],
-        required_exts=list(file_extractor.keys()),
-        file_extractor=file_extractor,
-    )
-
-    # Load the documents
-    documents = reader.load_data()
-
-    # The following block is commented out as it contains an alternative implementation
-    # print(documents)
-    # resume_text = "\n\n".join([d.text for d in documents])
-    # # print(resume_text)
-    # index = VectorStoreIndex.from_documents([Document(text=resume_text)])
-
-    # query_engine = index.as_query_engine()
-
-    # resume_parser = ResumeParser(parser_guery_engine=query_engine)
-    # parsed_resume = resume_parser.parse_with_llm()
-    # print(parsed_resume)
-
-    # Join the documents to form the job description text
-    jd_text = "\n\n".join([d.text for d in documents])
-    # print(jd_text)
-    # Create a VectorStoreIndex from the job description text
-    index = VectorStoreIndex.from_documents([Document(text=jd_text)])
-
-    # Create a query engine from the index
-    query_engine = index.as_query_engine()
-
-    # Create a JobDescriptionParser and parse the job description
-    jd_parser = JobDescriptionParser(parser_guery_engine=query_engine)
-    parsed_jd = jd_parser.parse_with_rules(jd_text=jd_text)
-    print(parsed_jd)
-
-    # Create a retriever to find the top-k most similar documents
-    retriever = VectorIndexRetriever(index=index, similarity_top_k=1)
-    # Retrieve the most similar nodes to the parsed job description
-    nodes = retriever.retrieve(parsed_jd)
-    print(nodes)
-
-    # Calculate the cosine similarity score
-    cosine_score = []
-    for i, node in enumerate(nodes, 1):
-        # This line is commented out as it contains an alternative implementation
-        # cosine_score.append(round(node.score if hasattr(
-        # node, 'score') else 0.5, 3))
-        cosine_score.append(round(node.score, 3))
-
-    print(f"Cosine score: {cosine_score}")
-
-    # The following blocks are commented out as they contain alternative implementations
-    # m_tag = 'return in JSON format'
-
-    # print(f"Summary: {query_engine.query(f"What is the Summary of the candidate's resume? Do not include personally identifiable information. {m_tag}")}")
-    # print(f"Education: {query_engine.query(f"What is the candidate's educational background?. {m_tag}")}")
-    # print(f"Skills: {query_engine.query(f"What skills does the candidate have? {m_tag}")}")
-    # print(f"Project: {query_engine.query(f"Provide details of the project work, {m_tag}")}")
-    # print(f"Job Responsibilies: {query_engine.query(f"What job responsibilities the candidate had or have, {m_tag}")}")
-    # print(f"Certifications: {query_engine.query(f"What certifications does the candidate have? {m_tag}")}")
-
-    # summary = query_engine.query(f"What is the Summary of the candidate's resume? Do not include personally identifiable information. {m_tag}")
-    # education = query_engine.query(f"What is the candidate's educational background?. {m_tag}")
-    # skills = query_engine.query(f"What skills does the candidate have? {m_tag}")
-    # project = query_engine.query(f"Provide details of the project work, {m_tag}")
-    # job_responsibilies = query_engine.query(f"What job responsibilities the candidate had or have, {m_tag}")
-    # Certifications = query_engine.query(f"What certifications does the candidate have? {m_tag}")
-
-    # list_outputs = [summary, education, skills, project, job_responsibilies]
-    # 
-    # output_dictionary = {}
-    # for output in list_outputs:
-    #     output_dictionary.update(ResumeParser.convert_json_dict(output.response))
-
-    # print(f"Output: {json.dumps(output_dictionary, indent=2)}")
-    # print(output_dictionary)

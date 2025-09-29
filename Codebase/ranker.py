@@ -109,24 +109,23 @@ class Ranker:
 
         prompt_template = """
         As an AI expert in HR analysis, your task is to rate the suitability of a
-        resume for a given job description and identify the candidate's strengths
-        and gaps.
+        **Resume** for a given **Job Description** and identify the candidate's ### Strengths
+        and ### Gaps.
 
         **IMPORTANT INSTRUCTIONS:**
         1.  **Rate Suitability:** Provide a numerical score between 0.0 (no fit)
         and 1.0 (perfect fit). Take into account calculated cosine smiliarity: {cosine_score}
         2. **Provide Comments:** Write a brief, neutral summary explaining the score.
-        3. Compare the provided sections in resume against the relevant sections job description.
-        4. List the candidate's key strengths that align with the job requirements.
+        3. Compare the provided sections in **Resume** against the relevant sections in **Job Description**.
+        4. List the candidate's key strengths that align with the **Job Description**.
         5. List the candidates's potential gaps where the resume does not show experience or
-        skills mentioned in the job description.
-        6. Do not invent information. Base your analysis strictly on the text
-        provided.
+        skills mentioned in the **Job Description**.
+        6. Do not invent information. Base your analysis strictly on the **Resume** and **Job Description** provided.
         7.  **Maintain Fairness:**
             -   Do NOT use the candidate's name, or gendered pronouns like "he" or
             "she". Use "the candidate" instead.
             -   Base your analysis strictly on the skills and experience present in
-            the resume and job description. Do not infer or invent information.
+            the **Resume** and **Job Description**. Do not infer or invent information.
             -   Ignore any Personally Identifiable Information (PII) like contact
             details, location, etc.
         8. Follow this exact format — do not add or change headings:

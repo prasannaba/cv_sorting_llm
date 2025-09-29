@@ -61,12 +61,18 @@ def get_embeddings_model():
 @st.cache_resource
 def get_llm(model: str):
     """Load and cache the LlamaIndex Ollama LLM."""
+    Ollama.system_prompt = ("You are a helpful HR assistant designed to analyze job description and resumes."
+                            "Compare job description with the resume. Rank the resumes. Provide Strengths and Skill Gaps."
+                            )
     return Ollama(model=model, request_timeout=300.0, temperature=0.1, seed=42)
 
 
 @st.cache_resource
 def get_parser_llm():
     """Load and cache the LlamaIndex Ollama LLM for parsing."""
+    Ollama.system_prompt = ("You are a structured job description and resumes parser."
+                            "You will create structured output from the job description and resume files"
+                            )
     return Ollama(
         model="gemma3:1b-it-qat", request_timeout=300.0, temperature=0.1, seed=42
     )
@@ -110,8 +116,6 @@ def main():
 
     # Define the list of available models
     models = [
-        "gemma3:1b-it-qat",
-        "gemma3:1b",
         "gemma3:4b",
         "gemma3n:latest",
         "mistral:7b",
