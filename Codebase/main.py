@@ -30,7 +30,7 @@ SOFTWARE.
 
 import os
 import sys
-import tempfile
+
 import time
 from datetime import datetime
 
@@ -62,23 +62,27 @@ def get_embeddings_model():
 @st.cache_resource
 def get_llm(model: str):
     """Load and cache the LlamaIndex Ollama LLM."""
-    Ollama.system_prompt = (
+    llm = Ollama(
+        model=model, request_timeout=300.0, temperature=0.1, seed=42
+    )
+    llm.system_prompt = (
         "You are a helpful HR assistant designed to analyze job description and resumes."
         "Compare job description with the resume. Rank the resumes. Provide Strengths and Skill Gaps."
     )
-    return Ollama(model=model, request_timeout=300.0, temperature=0.1, seed=42)
+    return llm
 
 
 @st.cache_resource
 def get_parser_llm():
     """Load and cache the LlamaIndex Ollama LLM for parsing."""
-    Ollama.system_prompt = (
+    llm = Ollama(
+        model="gemma3:1b-it-qat", request_timeout=300.0, temperature=0.1, seed=42
+    )
+    llm.system_prompt = (
         "You are a structured job description and resumes parser."
         "You will create structured output from the job description and resume files"
     )
-    return Ollama(
-        model="gemma3:1b-it-qat", request_timeout=300.0, temperature=0.1, seed=42
-    )
+    return llm
 
 
 def make_arrow_compatible(df: pd.DataFrame) -> pd.DataFrame:
@@ -118,11 +122,8 @@ def main():
     embed_model = get_embeddings_model()
 
     models = [
-        "gemma3:4b",
-        "gemma3n:latest",
         "mistral:7b",
-        "llama3:8b",
-        "gpt-oss:20b",
+        "llama3:8b"
     ]
     try:
         default_index = models.index("llama3:8b")
@@ -177,8 +178,7 @@ def main():
     # ------------------------------
     if "job_description" not in st.session_state:
         st.session_state["job_description"] = ""
-    if "temp_files" not in st.session_state:
-        st.session_state["temp_files"] = []
+
     if "results_data" not in st.session_state:
         st.session_state["results_data"] = []
     if "resume_debug" not in st.session_state:
@@ -220,7 +220,7 @@ def main():
                 try:
                     with open(jd_path, "r", encoding="utf-8") as f:
                         st.session_state["job_description"] = f.read()
-                    st.info(f"Loaded job_description.txt from: `{os.getcwd()}`")
+                    st.info("Loaded default job description.")
                 except Exception as e:
                     st.warning(f"Failed to read job_description.txt: {e}")
                     st.session_state["job_description"] = ""
@@ -237,12 +237,7 @@ def main():
             )
             if jd_file is not None:
                 try:
-                    with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(jd_file.name)[1]) as tmp:
-                        tmp.write(jd_file.read())
-                        tmp_path = tmp.name
-                    st.session_state["temp_files"].append(tmp_path)
-                    with open(tmp_path, "r", encoding="utf-8") as f:
-                        st.session_state["job_description"] = f.read()
+                    st.session_state["job_description"] = jd_file.read().decode("utf-8")
                     st.session_state["jd_file_uploaded"] = True
                     st.success(f"Uploaded job description: {jd_file.name}")
                 except Exception as e:
@@ -298,7 +293,7 @@ def main():
             cwd = os.getcwd()
             found = [f for f in os.listdir(cwd) if f.lower().endswith((".pdf", ".docx"))]
             if found:
-                st.info(f"Found {len(found)} resume file(s) in: `{cwd}`")
+                st.info(f"Found {len(found)} resume file(s) in the default folder.")
                 with st.expander("Files detected in current folder (click to view)"):
                     for f in found:
                         st.write(f"- {f}")
@@ -418,7 +413,7 @@ def main():
                 st.stop()
 
             # Initialize ranker
-            ranker = Ranker(chat_model=llm)
+            ranker = Ranker(llm_model=llm)
 
             resumes_to_process = []
             resume_debug = {}
@@ -429,16 +424,13 @@ def main():
                     # If uploaded file, write to tmp file first
                     if is_streamlit_uploaded_file(input_item):
                         uploaded_file = input_item
-                        with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(uploaded_file.name)[1]) as tmp:
-                            tmp.write(uploaded_file.read())
-                            tmp_path = tmp.name
-                        st.session_state["temp_files"].append(tmp_path)
-                        raw_docs = load_cv(tmp_path)
+                        raw_docs = load_cv(uploaded_file.read(), uploaded_file.name)
                         resume_text = "\n\n".join([d.text for d in raw_docs])
                         display_name = uploaded_file.name
                     else:
                         file_path = input_item
-                        raw_docs = load_cv(file_path)
+                        with open(file_path, "rb") as f:
+                            raw_docs = load_cv(f.read(), os.path.basename(file_path))
                         resume_text = "\n\n".join([d.text for d in raw_docs])
                         display_name = os.path.basename(file_path)
 
@@ -560,13 +552,18 @@ def main():
         df_clean = make_arrow_compatible(df)
         st.dataframe(df_clean, row_height=100)
         st.info(
-            """**Note:** The Cosine Similarity Score is calculated using sentence-transformer embeddings and llamaindex's VectorIndexRetriever. LLM Prompt is used get Qualitative Score, Strengths, Gaps, and Comments.
-            Hybrid Score is influenced by alpha, which can be changed in the code, by default it is set to 0.6, 
-            this means 60% weightage given to Cosine Similarity Score and 40% weightage to Qualitative Score, sum of these is hybrid score."""
+            """**How Scores Are Calculated:**
+
+            - **Similarity Score:** This is a technical match score based on how well the CV's content aligns with the job description, calculated using sentence-transformer embeddings.
+            
+            - **Qualitative Score:** This score is generated by the selected LLM, which assesses the candidate's strengths, gaps, and overall fit based on the CV and job description.
+
+            - **Hybrid Score:** This is a weighted average of the Similarity and Qualitative scores, providing a balanced final ranking. By default, it gives 60% weight to the Similarity Score and 40% to the Qualitative Score.
+            """
         )
         st.info(
             """**Disclaimer:** The scores and the accompanying textual analysis are generated by the selected Large Language Model to provide a qualitative assessment.
-            They are influenced by quality of the parser outputs for CVs, Job Description, embeddings, choosen LLM Model, parameters of the model, like temperature and prompt. Models like Llama3:8b, Mistral:7b and gpt-oss:20b do better analysis than smaller models with 1-2B parameters.
+            They are influenced by quality of the parser outputs for CVs, job description, embeddings, choosen LLM, parameters of LLM, like temperature and prompt. Models like Llama3:8b and Mistral:7b do better analysis than smaller models with 1-2B parameters.
             This report is intended to be a supportive tool. I encourage recruiters to exercise their professional expertise and conduct thorough due diligence before making any final decisions."""
         )
 
@@ -623,32 +620,20 @@ def main():
 
     st.markdown("---")
 
-    # ------------------------------
-    # DEBUG & CLEANUP
-    # ------------------------------
-    st.header("🔧 Debug & Cleanup")
+    # -----------------------------------------------
+    # RESUME DETAILS (Structured Resume Information)
+    # -----------------------------------------------
+    st.header("🔧 Resume Details")
 
     if st.checkbox("Show parsed resume JSON for each processed file", key="ui_show_parsed_json"):
         for fname, parsed in st.session_state.get("resume_debug", {}).items():
             with st.expander(f"Parsed JSON: {fname}"):
                 st.json(parsed)
 
-    if st.button("🧹 Cleanup Temp Files", key="ui_cleanup_temp_files"):
-        removed = []
-        for f_path in st.session_state.get("temp_files", []):
-            try:
-                os.remove(f_path)
-                removed.append(f_path)
-            except FileNotFoundError:
-                pass
-        st.session_state["temp_files"] = []
-        if removed:
-            st.success(f"Removed {len(removed)} temporary files.")
-        else:
-            st.info("No temp files to remove.")
+
 
     st.markdown("---")
-    st.info("Single-page layout loaded. Job Description section is above; CVs and Results appear below.")
+
 
     # ------------------------------
     # End main
@@ -660,5 +645,6 @@ if __name__ == "__main__":
     if runtime.exists():
         main()
     else:
-        sys.argv = ["streamlit", "run", "main.py"]
+        # Set max upload size to 5MB
+        sys.argv = ["streamlit", "run", "main.py", "--server.maxUploadSize", "5"]
         sys.exit(stcli.main())

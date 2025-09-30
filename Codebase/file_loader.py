@@ -26,35 +26,31 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
+import io
+import os
+from docx import Document as DocxDocument
+from pdfminer.high_level import extract_text
+from llama_index.core.schema import Document
 
-from llama_index.core import SimpleDirectoryReader
-from llama_index.readers.file import DocxReader, FlatReader, PDFReader
-
-# ------------------------------
-# FILE LOADER
-# ------------------------------
-
-
-def load_cv(file_path: str):
-    """Loads a CV from a file using SimpleDirectoryReader.
+def load_cv(file_content: bytes, file_name: str):
+    """Loads a CV from in-memory file content.
 
     Args:
-        file_path (str): The path to the CV file.
+        file_content (bytes): The content of the CV file.
+        file_name (str): The name of the CV file.
 
     Returns:
-        list: A list of LlamaIndex Document objects.
+        list: A list containing a single LlamaIndex Document object.
     """
-    # Define file extractors for different file types
-    file_extractor = {
-        ".pdf": PDFReader(),
-        ".docx": DocxReader(),
-        ".txt": FlatReader(),
-    }
-    # Create a SimpleDirectoryReader to read the CV file
-    reader = SimpleDirectoryReader(
-        input_files=[file_path],
-        required_exts=list(file_extractor.keys()),
-        file_extractor=file_extractor,
-    )
-    # Load the data from the file and return it
-    return reader.load_data()
+    file_ext = os.path.splitext(file_name)[1].lower()
+    text = ""
+
+    if file_ext == ".pdf":
+        text = extract_text(io.BytesIO(file_content))
+    elif file_ext == ".docx":
+        doc = DocxDocument(io.BytesIO(file_content))
+        text = "\n".join([para.text for para in doc.paragraphs])
+    elif file_ext == ".txt":
+        text = file_content.decode("utf-8")
+
+    return [Document(text=text)]

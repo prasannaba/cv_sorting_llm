@@ -39,14 +39,14 @@ from llama_index.core.retrievers import VectorIndexRetriever
 class Ranker:
     """Scores resumes against job descriptions using different methods."""
 
-    def __init__(self, chat_model: Optional[LLM] = None):
+    def __init__(self, llm_model: Optional[LLM] = None):
         """Initializes the Ranker.
 
         Args:
-            chat_model (Optional[LLM], optional): The language model to use for
+            llm_model (Optional[LLM], optional): The language model to use for
             LLM-based parsing. Defaults to None.
         """
-        self.chat_model = chat_model
+        self.llm_model = llm_model
 
     @staticmethod
     def batch_embedding_score(
@@ -76,21 +76,19 @@ class Ranker:
         # np.linalg.norm(res_embed) * np.linalg.norm(jd_embedding))
         #     scores.append(similarity)
 
-        cosine_score = []
+        similarity_score = []
         for docs in documents:
-            index = VectorStoreIndex.from_documents(documents=docs, show_progress=True)
+            index = VectorStoreIndex.from_documents(documents=docs, show_progress=False)
 
             retriever = VectorIndexRetriever(index=index, similarity_top_k=1)
             nodes = retriever.retrieve(job_description)
 
             for i, node in enumerate(nodes, 1):
-                # cosine_score.append(round(node.score if hasattr(
+                # similarity_score.append(round(node.score if hasattr(
                 # node, 'score') else 0.5, 3))
-                cosine_score.append(round(node.score, 3))
+                similarity_score.append(round(node.score, 3))
 
-            print(f"Cosine score: {cosine_score}")
-
-        scores = cosine_score
+        scores = similarity_score
         return scores
 
     def llm_score(self, resume_text: str, job_description: str) -> Dict:
@@ -103,7 +101,7 @@ class Ranker:
         Returns:
             Dict: A dictionary containing the score, strengths, and gaps from the LLM.
         """
-        if not self.chat_model:
+        if not self.llm_model:
             raise ValueError("Chat model must be provided for LLM parsing.")
 
         prompt_template = """
@@ -157,10 +155,10 @@ class Ranker:
         """
 
         prompt = prompt_template.format(
-            job_description=job_description, resume_text=resume_text[:1500],
+            job_description=job_description, resume_text=resume_text,
         )
 
-        response_str = str(self.chat_model.complete(prompt))
+        response_str = str(self.llm_model.complete(prompt))
 
         # Use regex to find the JSON block, potentially within a markdown code block
         match = re.search(
