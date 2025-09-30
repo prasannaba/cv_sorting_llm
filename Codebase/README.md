@@ -1,29 +1,33 @@
 # CV Sorting and Ranking App
 
-This project is a Streamlit web application designed to help recruiters and hiring managers automate the initial screening of resumes (CVs). It ranks a batch of uploaded resumes against a given job description, providing a scored and sorted list to identify the most promising candidates.
+This project is a Streamlit web application designed to help recruiters and hiring managers automate the initial screening of CVs (CVs). It ranks a batch of uploaded CVs against a given job description, providing a scored and sorted list to identify the most promising candidates.
 
 The application leverages a combination of natural language processing (NLP) techniques, including sentence-transformer embeddings for semantic similarity and Large Language Models (LLMs) for more nuanced analysis.
 
 ## Key Features
-
-*   **File Upload:** Supports uploading multiple resumes in PDF, DOCX, and TXT formats.
-*   **Job Description Input:** Allows users to paste or upload a job description.
-*   **Multiple Scoring Models:**
-    *   **Embedding:** Uses sentence-transformer models to calculate the semantic similarity between the resume and the job description.
-    *   **LLM Direct:** Uses a Large Language Model (LLM) to directly score the resume based on the job description.
-    *   **Hybrid:** A combination of the Embedding and LLM Direct scores.
-*   **Interactive Results:** Displays a ranked list of resumes with their scores and a detailed explanation of why each resume is a good or bad fit.
-*   **Evaluation Metrics:** Provides a way to evaluate the ranking performance by inputting ground truth labels.
-*   **Model Selection:** Allows users to choose from a variety of Ollama models.
+*   **Ollama Server Check:** Automatically verifies if the Ollama server is running on startup, ensuring the backend is ready.
+*   **Flexible Model Selection:** Choose between different LLMs for ranking, including `llama3:8b` and `mistral:7b`.
+*   **Dual Resume Parser:** Option to select between a rule-based parser and an LLM-based parser (`gemma2:2b-it`) for processing resumes.
+*   **Job Description Input:** Easily input the job description by pasting it, editing it in the app, or uploading a text file.
+*   **Bulk CV Upload:** Upload multiple CVs at once in PDF, DOCX, and TXT formats.
+*   **Comprehensive Scoring System:**
+    *   **Similarity Score:** Semantic matching using sentence-transformer embeddings.
+    *   **Qualitative Score:** In-depth analysis by a Large Language Model (LLM).
+    *   **Hybrid Score:** A weighted average for a balanced ranking.
+*   **Interactive & Detailed Results:** View a ranked list of candidates with scores, strengths, weaknesses, and a summary of their CV.
+*   **Performance Evaluation:** Assess the ranking accuracy with ground truth labels.
 
 ## Badges
 
 ![Python](https://img.shields.io/badge/python-3.12-blue.svg)
 ![Torch](https://img.shields.io/badge/torch-2.8.0-orange.svg)
-![LlamaIndex](https://img.shields.io/badge/llama--index-0.14.2-green.svg)
-![LangChain](https://img.shields.io/badge/langchain-0.3.27-red.svg)
+![huggingface-hub](https://img.shields.io/badge/huggingface-0.35.3-yellow.svg)
 ![Sentence-Transformers](https://img.shields.io/badge/sentence--transformers-5.1.1-yellow.svg)
-![Ruff](https://img.shields.io/badge/ruff-0.13.1-purple.svg)
+![LlamaIndex](https://img.shields.io/badge/llama--index-0.14.3-green.svg)
+![Ollama](https://img.shields.io/badge/Ollama-0.6.0-green.svg)
+![Streamlit](https://img.shields.io/badge/streamlit-1.50.0-orange.svg)
+![pandas](https://img.shields.io/badge/pandas-2.2.3-green.svg)
+![Ruff](https://img.shields.io/badge/ruff-0.13.2-purple.svg)
 
 
 ## Setup
@@ -46,7 +50,7 @@ If you prefer to set up the project manually, follow these steps:
 
 1.  **Create a virtual environment:**
     ```bash
-    python -m venv .venv
+    python -m venv .venv --prompt HAAI++Capstone
     ```
 2.  **Activate the virtual environment:**
     ```bash
@@ -88,7 +92,7 @@ If you prefer to set up the project manually, follow these steps:
 
 1.  **Create a virtual environment:**
     ```bash
-    python3 -m venv .venv
+    python3 -m venv .venv --prompt HAAI++Capstone
     ```
 2.  **Activate the virtual environment:**
     ```bash
@@ -121,5 +125,5 @@ This application uses [Ollama](https://ollama.ai/) to run the Large Language Mod
 Once the setup is complete, you can run the Streamlit application using the following command:
 
 ```bash
-streamlit run app3.py
+python main.py
 ```

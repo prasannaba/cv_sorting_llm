@@ -36,6 +36,7 @@ from datetime import datetime
 
 import pandas as pd
 import json
+import requests
 import streamlit as st
 from llama_index.core import Document, Settings, VectorStoreIndex
 from llama_index.core.node_parser import SentenceSplitter
@@ -48,6 +49,16 @@ from evaluation import analyze_performance, evaluate_ranking
 from file_loader import load_cv
 from parser import ResumeParser, JobDescriptionParser
 from ranker import Ranker
+
+
+def check_ollama_status():
+    """Check if the Ollama server is running."""
+    try:
+        response = requests.get("http://localhost:11434")
+        response.raise_for_status()
+        return True
+    except (requests.exceptions.RequestException, ConnectionError):
+        return False
 
 
 # ------------------------------
@@ -113,8 +124,13 @@ def is_streamlit_uploaded_file(obj):
 def main():
     """Main function to run the Streamlit application (single page layout)."""
     # Page config
-    st.set_page_config(page_title="CV Sorting with LLMs", layout="wide")
-    st.title("📄 CV Sorting and Ranking App")
+    st.set_page_config(page_title="CV Sorting using LLMs", layout="wide")
+    st.title("📄 CV Sorting using LLMs App")
+
+    # Check if Ollama is running
+    if not check_ollama_status():
+        st.error("The Ollama server is not running. Please start the Ollama server and refresh the page.")
+        st.stop()
 
     # ------------------------------
     # MODEL CONFIGURATION

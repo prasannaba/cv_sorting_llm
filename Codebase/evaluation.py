@@ -137,9 +137,12 @@ def analyze_performance(metrics):
     )
 
     # Provide guidance on model comparison
+    analysis += "\n### Evaluation Thresholds\n\n"
+    analysis += f"- **Excellent MAP:** > {EXCELLENT_MAP_THRESHOLD}\n"
+    analysis += f"- **Good MAP:** > {GOOD_MAP_THRESHOLD}\n"
     analysis += "\n### Model Comparison\n\n"
     analysis += (
-        "- **Scoring Models (Embedding vs. LLM Direct vs. Hybrid):** Compare the "
+        "- **Scoring Models (Similarity Score vs. LLM Score vs. Hybrid):** Compare the "
         "MAP scores across these different scoring approaches. A higher MAP score "
         "indicates a better ranking performance. The Hybrid model is generally "
         "expected to perform best as it leverages both semantic similarity and "
@@ -148,7 +151,7 @@ def analyze_performance(metrics):
     analysis += (
         "- **LLM Models:** If evaluations were performed with different underlying "
         "LLMs (e.g., 'mistral:7b' vs 'llama3:8b'), analyze how each LLM performs "
-        "within the 'LLM Direct' and 'Hybrid' scoring modes. Consider factors "
+        "within the 'LLM Score' and 'Hybrid' scoring modes. Consider factors "
         "like response quality, consistency, and computational cost.\n"
     )
     # Provide guidance on other qualitative factors
