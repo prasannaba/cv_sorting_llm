@@ -18,10 +18,13 @@ echo Using %PYTHON_CMD%
 %PYTHON_CMD% --version
 
 echo Setting up virtual environment...
-%PYTHON_CMD% -m venv .venv
+%PYTHON_CMD% -m venv .venv --prompt HAAI++Capstone
 
 echo Activating virtual environment...
 call .venv\Scripts\activate.bat
+
+echo Updating pip
+%PYTHON_CMD% -m pip install -U pip
 
 REM --- PyTorch Installation ---
 echo.
@@ -73,4 +76,4 @@ echo.
 
 echo Setup complete. To run the application, use:
 echo call .venv\Scripts\activate.bat
-echo streamlit run app3.py
+echo python main.py

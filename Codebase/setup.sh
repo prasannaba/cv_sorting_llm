@@ -18,7 +18,8 @@ fi
 echo "Using $($PYTHON_CMD --version)"
 
 echo "Setting up virtual environment..."
-$PYTHON_CMD -m venv .venv
+$PYTHON_CMD -m venv .venv --prompt HAAI++Capstone
+
 
 echo "Activating virtual environment..."
 if [ -f .venv/bin/activate ]; then
@@ -31,6 +32,9 @@ else
     echo "Could not find activate script in .venv/bin or .venv/Scripts"
     exit 1
 fi
+
+echo "Updating pip"
+$PYTHON_CMD -m pip install -U pip
 
 # --- PyTorch Installation --- #
 echo ""
@@ -84,4 +88,4 @@ echo ""
 
 echo "Setup complete. To run the application, use:"
 echo "source $VENV_ACTIVATE"
-echo "streamlit run app3.py"
+echo "python main.py"

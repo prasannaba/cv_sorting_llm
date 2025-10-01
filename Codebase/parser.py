@@ -1,5 +1,5 @@
 """
-This file contains classes for parsing resumes and job descriptions, using both rule-based and LLM-based methods to extract structured information.
+This file contains classes for parsing CVs and job descriptions, using both rule-based and LLM-based methods to extract structured information.
 
 Author: Prasanna Badami
 Date: 25/09/2024
@@ -45,11 +45,11 @@ except OSError:
     spacy.cli.download("en_core_web_sm")
     nlp = spacy.load("en_core_web_sm")
 
-class ResumeParser:
-    """Parses resume text to extract structured information."""
+class CVParser:
+    """Parses CV text to extract structured information."""
 
     def __init__(self, parser_guery_engine = None):
-        """Initializes the ResumeParser.
+        """Initializes the CVParser.
 
         Args:
             parser_guery_engine: query engine
@@ -96,14 +96,14 @@ class ResumeParser:
         return redacted_text.strip()
 
     def _apply_fairness(self, sections: dict) -> dict:
-        """Redacts Personally Identifiable Information (PII) from resume sections
+        """Redacts Personally Identifiable Information (PII) from CV sections
         to improve fairness.
 
         Args:
-            sections (dict): A dictionary of resume sections.
+            sections (dict): A dictionary of CV sections.
 
         Returns:
-            dict: A dictionary of resume sections with PII redacted.
+            dict: A dictionary of CV sections with PII redacted.
         """
         fair_sections = {}
 
@@ -127,10 +127,10 @@ class ResumeParser:
         """Extract structured sections from text using rules.
 
         Args:
-            text (str): The text of the resume.
+            text (str): The text of the CV.
 
         Returns:
-            Dict[str, Any]: A dictionary of parsed resume sections.
+            Dict[str, Any]: A dictionary of parsed CV sections.
         """
         # Initialize a dictionary to store the parsed sections
         sections = {
@@ -219,13 +219,13 @@ class ResumeParser:
         }
 
     def parse_with_llm(self) -> Dict[str, Any]:
-        """Uses an LLM to parse a resume.
+        """Uses an LLM to parse a CV.
 
         Args:
-            self: The ResumeParser object.
+            self: The CVParser object.
 
         Returns:
-            Dict[str, Any]: A dictionary of parsed resume sections.
+            Dict[str, Any]: A dictionary of parsed CV sections.
         """
         # Raise an error if the parser query engine is not provided
         if not self.parser_guery_engine:
@@ -233,8 +233,8 @@ class ResumeParser:
 
         # Define the tag to be used in the LLM queries
         m_tag = 'return in JSON format'
-        # Query the LLM for different sections of the resume
-        summary = self.parser_guery_engine.query(f"What is the Summary of the candidate's resume? Do not include personally identifiable information. {m_tag}")
+        # Query the LLM for different sections of the CV
+        summary = self.parser_guery_engine.query(f"What is the Summary of the candidate's CV? Do not include personally identifiable information. {m_tag}")
         education = self.parser_guery_engine.query(f"What is the candidate's educational background?. {m_tag}")
         skills = self.parser_guery_engine.query(f"What skills does the candidate have? {m_tag}")
         projects = self.parser_guery_engine.query(f"Provide details of the project work, {m_tag}")

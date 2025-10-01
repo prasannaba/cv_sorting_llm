@@ -1,10 +1,24 @@
-llama-index
-streamlit
-pandas
-pdfminer.six
-python-docx
-sentence-transformers
-torch
-transformers
-ollama
-requests
+#### IMPORTANT INSTRUCTIONS ###
+# It is recommended to use setup scripts to install the modules, which also creates .venv environment specific for the capstone project.
+# Pytorch is commented in this requirements.txt file, because its installation is taken care by setup scripts, which gives an option to user to choose between GPU and CPU version of Pytorch.
+# Users can choose setup scripts based on their system OS, setup.sh can also be used on Windows system, if run from git-for-windows bash shell.
+# It is recommended to use git-for-windows bash on Windows and use setup.sh.
+# **** If users don't want to use setup scripts, want to install using command: python -m pip install -r requirements.txt,  then they must uncomment torch in this document before running the commant. ****#
+
+#torch=2.8.0
+pandas==2.2.3
+streamlit==1.50.0
+llama-index-core==0.14.3
+llama-index-embeddings-huggingface==0.6.1
+llama-index-llms-ollama==0.7.4
+llama-index-readers-file==0.5.4
+spacy==3.8.7
+numpy==2.3.3
+scikit-learn==1.7.2
+pypdf==6.1.1
+docx2txt==0.9
+ruff==0.13.2
+python-docx==1.2.0
+pdfminer.six==20250506
+requests==2.32.5
+

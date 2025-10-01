@@ -1,5 +1,5 @@
 """
-This file contains the `Ranker` class, which scores resumes against job descriptions using embedding similarity, LLM-based analysis, and a hybrid approach.
+This file contains the `Ranker` class, which scores CVs against job descriptions using embedding similarity, LLM-based analysis, and a hybrid approach.
 
 Author: Prasanna Badami
 Date: 25/09/2024
@@ -37,7 +37,7 @@ from llama_index.core.retrievers import VectorIndexRetriever
 
 
 class Ranker:
-    """Scores resumes against job descriptions using different methods."""
+    """Scores CVs against job descriptions using different methods."""
 
     def __init__(self, llm_model: Optional[LLM] = None):
         """Initializes the Ranker.
@@ -67,11 +67,11 @@ class Ranker:
         # ".join(d.text for d in doc_list) for doc_list in documents]
 
         # jd_embedding = Settings.embed_model.get_text_embedding(job_description)
-        # resume_embeddings = Settings.embed_model.get_text_embedding_batch(
+        # cv_embeddings = Settings.embed_model.get_text_embedding_batch(
         # all_redacted_texts)
 
         # scores = []
-        # for res_embed in resume_embeddings:
+        # for res_embed in cv_embeddings:
         #     similarity = np.dot(res_embed, jd_embedding) / (
         # np.linalg.norm(res_embed) * np.linalg.norm(jd_embedding))
         #     scores.append(similarity)
@@ -91,11 +91,11 @@ class Ranker:
         scores = similarity_score
         return scores
 
-    def llm_score(self, resume_text: str, job_description: str) -> Dict:
+    def llm_score(self, cv_text: str, job_description: str) -> Dict:
         """Uses an LLM to score the fit and provide strengths and gaps.
 
         Args:
-            resume_text (str): The text of the resume.
+            cv_text (str): The text of the CV.
             job_description (str): The text of the job description.
 
         Returns:
@@ -106,23 +106,23 @@ class Ranker:
 
         prompt_template = """
         As an AI expert in HR analysis, your task is to rate the suitability of a
-        **Resume** for a given **Job Description** and identify the candidate's ### Strengths
+        **Curriculum Vitae (CV)** for a given **Job Description** and identify the candidate's ### Strengths
         and ### Gaps.
 
         **IMPORTANT INSTRUCTIONS:**
         1.  **Rate Suitability:** Provide a numerical score between 0.0 (no fit)
         and 1.0 (perfect fit).
         2. **Provide Comments:** Write a brief, neutral summary explaining the score.
-        3. Compare the provided sections in **Resume** against the relevant sections in **Job Description**.
+        3. Compare the provided sections in **Curriculum Vitae (CV)** against the relevant sections in **Job Description**.
         4. List the candidate's key strengths that align with the **Job Description**.
-        5. List the candidates's potential gaps where the resume does not show experience or
+        5. List the candidates's potential gaps where the CV does not show experience or
         skills mentioned in the **Job Description**.
-        6. Do not invent information. Base your analysis strictly on the **Resume** and **Job Description** provided.
+        6. Do not invent information. Base your analysis strictly on the **Curriculum Vitae (CV)** and **Job Description** provided.
         7.  **Maintain Fairness:**
             -   Do NOT use the candidate's name, or gendered pronouns like "he" or
             "she". Use "the candidate" instead.
             -   Base your analysis strictly on the skills and experience present in
-            the **Resume** and **Job Description**. Do not infer or invent information.
+            the **Curriculum Vitae (CV)** and **Job Description**. Do not infer or invent information.
             -   Ignore any Personally Identifiable Information (PII) like contact
             details, location, etc.
         8. Follow this exact format — do not add or change headings:
@@ -141,8 +141,8 @@ class Ranker:
         **Job Description:**
         {job_description}
 
-        **Resume (first 1500 characters):**
-        {resume_text}
+        **Curriculum Vitae (CV) (first 1500 characters):**
+        {cv_text}
 
         **Output Format:**
         Return a single, valid JSON object with three keys: "score" (a float),
@@ -155,29 +155,26 @@ class Ranker:
         """
 
         prompt = prompt_template.format(
-            job_description=job_description, resume_text=resume_text,
+            job_description=job_description, cv_text=cv_text,
         )
 
         response_str = str(self.llm_model.complete(prompt))
 
-        # Use regex to find the JSON block, potentially within a markdown code block
-        match = re.search(
-            r"```(?:json)?\s*(\{.*?})\s*```|(\{.*?})", response_str, re.DOTALL
-        )
-        if match:
-            json_str = (
-                match.group(1) or match.group(2) # Try group 1 (markdown) then group 2 (standalone)
-            )
-            if json_str:  # Ensure json_str is not None
-                try:
-                    return json.loads(json_str)
-                except json.JSONDecodeError:
-                    pass  # Fall through to the error case
+        # Use a more robust method to find the JSON block
+        try:
+            start_index = response_str.find('{')
+            end_index = response_str.rfind('}')
+            if start_index != -1 and end_index != -1:
+                json_str = response_str[start_index:end_index+1]
+                return json.loads(json_str)
+        except json.JSONDecodeError:
+            pass  # Fall through to the error case
 
         return {
             "score": 0.0,
-            "strengths": ["Error parsing LLM response"],
-            "gaps": [f"Error: {str(response_str)}"],
+            "strengths": ["Error parsing LLM response."],
+            "gaps": ["LLM response could not be parsed."],
+            "comments": f"LLM response could not be parsed: {str(response_str)}",
         }
 
     @staticmethod

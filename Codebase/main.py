@@ -47,7 +47,7 @@ from streamlit.web import cli as stcli
 
 from evaluation import analyze_performance, evaluate_ranking
 from file_loader import load_cv
-from parser import ResumeParser, JobDescriptionParser
+from parser import CVParser, JobDescriptionParser
 from ranker import Ranker
 
 
@@ -77,8 +77,8 @@ def get_llm(model: str):
         model=model, request_timeout=300.0, temperature=0.1, seed=42
     )
     llm.system_prompt = (
-        "You are a helpful HR assistant designed to analyze job description and resumes."
-        "Compare job description with the resume. Rank the resumes. Provide Strengths and Skill Gaps."
+        "You are a helpful HR assistant designed to analyze job description and CVs (Curriculum Vitae)."
+        "Compare job description with the CV. Rank the CVs. Provide Strengths and Skill Gaps."
     )
     return llm
 
@@ -90,8 +90,8 @@ def get_parser_llm():
         model="gemma3:1b-it-qat", request_timeout=300.0, temperature=0.1, seed=42
     )
     llm.system_prompt = (
-        "You are a structured job description and resumes parser."
-        "You will create structured output from the job description and resume files"
+        "You are a structured job description and CVs parser."
+        "You will create structured output from the job description and CV files"
     )
     return llm
 
@@ -139,7 +139,7 @@ def main():
 
     models = [
         "mistral:7b",
-        "llama3:8b"
+        "llama3:8b",
     ]
     try:
         default_index = models.index("llama3:8b")
@@ -157,12 +157,12 @@ def main():
                 key="ui_selected_model",
             )
         with col_b:
-            resume_parser_type = st.selectbox(
-                "Resume Parser",
+            cv_parser_type = st.selectbox(
+                "CV Parser",
                 ["Rule-based", "LLM-based (gemma3:1b-it-qat)"],
                 index=0,
-                help="Choose parser used for resume parsing",
-                key="ui_resume_parser_type",
+                help="Choose parser used for CV parsing",
+                key="ui_cv_parser_type",
             )
         with col_c:
             jd_parser_type = st.selectbox(
@@ -197,8 +197,8 @@ def main():
 
     if "results_data" not in st.session_state:
         st.session_state["results_data"] = []
-    if "resume_debug" not in st.session_state:
-        st.session_state["resume_debug"] = {}
+    if "cv_debug" not in st.session_state:
+        st.session_state["cv_debug"] = {}
     if "n_uploaded" not in st.session_state:
         st.session_state["n_uploaded"] = 0
     # upload/reset counters so clearing truly resets file_uploader
@@ -297,11 +297,11 @@ def main():
     cvs_col_left, cvs_col_right = st.columns([3, 1])
     with cvs_col_left:
         source_option = st.radio(
-            "Select Resume Source",
+            "Select CV Source",
             ["📁 Use Default Folder (./)", "📤 Upload Files"],
             index=0,
             horizontal=True,
-            key="ui_resume_source_option",
+            key="ui_cv_source_option",
         )
 
         input_files = []
@@ -309,13 +309,13 @@ def main():
             cwd = os.getcwd()
             found = [f for f in os.listdir(cwd) if f.lower().endswith((".pdf", ".docx"))]
             if found:
-                st.info(f"Found {len(found)} resume file(s) in the default folder.")
+                st.info(f"Found {len(found)} CV file(s) in the default folder.")
                 with st.expander("Files detected in current folder (click to view)"):
                     for f in found:
                         st.write(f"- {f}")
                 input_files = [os.path.join(cwd, f) for f in found]
             else:
-                st.warning(f"No .pdf/.docx/.txt resumes found in current folder: `{cwd}`")
+                st.warning(f"No .pdf/.docx/.txt CVs found in current folder: `{cwd}`")
         else:
             uploaded_files = st.file_uploader(
                 "Upload CVs (PDF, DOCX, TXT) — Max 5 MB each",
@@ -342,8 +342,8 @@ def main():
             st.session_state["selected_cvs"] = None
             st.rerun()
 
-    # Process resumes button
-    process_btn = st.button("▶️ Process Resumes", key="ui_process_resumes_btn")
+    # Process CVs button
+    process_btn = st.button("▶️ Process CVs", key="ui_process_cvs_btn")
 
     # ------------------------------
     # PROCESSING
@@ -351,10 +351,20 @@ def main():
     if process_btn:
         # Validate inputs
         if not input_files:
-            st.warning("No resumes selected. Choose a source and select resumes.")
+            st.warning("No CVs selected. Choose a source and select CVs.")
         elif not st.session_state.get("job_description", "").strip():
             st.warning("Please provide a Job Description before processing.")
         else:
+            st.markdown("---")
+            with st.container():
+                st.info(f"""
+                **Processing with the following configuration:**
+                - **Ranking LLM:** `{selected_model}`
+                - **CV Parser:** `{cv_parser_type}`
+                - **Job Description Parser:** `{jd_parser_type}`
+                """)
+            st.markdown("---")
+
             start_time = time.monotonic()
             job_description = st.session_state["job_description"]
 
@@ -431,8 +441,8 @@ def main():
             # Initialize ranker
             ranker = Ranker(llm_model=llm)
 
-            resumes_to_process = []
-            resume_debug = {}
+            cvs_to_process = []
+            cv_debug = {}
 
             # Redact PII and parse
             with st.status("Redacting PII for fairness and removing bias..."):
@@ -441,40 +451,40 @@ def main():
                     if is_streamlit_uploaded_file(input_item):
                         uploaded_file = input_item
                         raw_docs = load_cv(uploaded_file.read(), uploaded_file.name)
-                        resume_text = "\n\n".join([d.text for d in raw_docs])
+                        cv_text = "\n\n".join([d.text for d in raw_docs])
                         display_name = uploaded_file.name
                     else:
                         file_path = input_item
                         with open(file_path, "rb") as f:
                             raw_docs = load_cv(f.read(), os.path.basename(file_path))
-                        resume_text = "\n\n".join([d.text for d in raw_docs])
+                        cv_text = "\n\n".join([d.text for d in raw_docs])
                         display_name = os.path.basename(file_path)
 
-                    # Parse resume
-                    if resume_parser_type == "Rule-based":
-                        resume_parser = ResumeParser()
-                        parsed_resume = resume_parser.parse_with_rules(resume_text)
+                    # Parse CV
+                    if cv_parser_type == "Rule-based":
+                        cv_parser = CVParser()
+                        parsed_cv = cv_parser.parse_with_rules(cv_text)
                     else:
                         try:
-                            index = VectorStoreIndex.from_documents([Document(text=resume_text)],
+                            index = VectorStoreIndex.from_documents([Document(text=cv_text)],
                                                                     transformations=[Settings.node_parser])
                             query_engine = index.as_query_engine(llm=get_parser_llm())
-                            resume_parser = ResumeParser(parser_guery_engine=query_engine)
-                            parsed_resume = resume_parser.parse_with_llm()
+                            cv_parser = CVParser(parser_guery_engine=query_engine)
+                            parsed_cv = cv_parser.parse_with_llm()
                         except Exception as e:
                             st.error("Could not initialize the Parser LLM backend.")
                             st.error("Ollama server not running or configured correctly.")
                             st.error(f"Details: {e}")
                             st.stop()
 
-                    resume_debug[display_name] = parsed_resume
+                    cv_debug[display_name] = parsed_cv
 
                     # Prepare redacted docs for embedding
-                    if "error" in parsed_resume:
+                    if "error" in parsed_cv:
                         redacted_document_for_embedding = raw_docs
                     else:
                         redacted_text = ""
-                        for section, content in parsed_resume.items():
+                        for section, content in parsed_cv.items():
                             if isinstance(content, list):
                                 content_str = "\n".join(str(item) for item in content)
                                 redacted_text += f"\n\n{section.upper()}\n{content_str}"
@@ -482,49 +492,51 @@ def main():
                                 redacted_text += f"\n\n{section.upper()}\n{str(content)}"
                         redacted_document_for_embedding = [Document(text=redacted_text)]
 
-                    resumes_to_process.append(
+                    cvs_to_process.append(
                         {
                             "display_name": display_name,
-                            "resume_text": resume_text,
-                            "parsed_resume": parsed_resume,
+                            "cv_text": cv_text,
+                            "parsed_cv": parsed_cv,
                             "redacted_document_for_embedding": redacted_document_for_embedding,
                         }
                     )
 
             # Embedding similarity
             with st.status("Calculating similarity scores..."):
-                all_redacted_docs = [r["redacted_document_for_embedding"] for r in resumes_to_process]
+                all_redacted_docs = [r["redacted_document_for_embedding"] for r in cvs_to_process]
                 embed_scores = ranker.batch_embedding_score(all_redacted_docs, job_description)
-                for i, resume_data in enumerate(resumes_to_process):
-                    resume_data["embed_score"] = embed_scores[i]
+                for i, cv_data in enumerate(cvs_to_process):
+                    cv_data["embed_score"] = embed_scores[i]
 
             # LLM qualitative scores + hybrid
             results_data = []
-            with st.status("Identifying Strengths and Gaps..."):
-                for resume_data in resumes_to_process:
-                    llm_result = ranker.llm_score(resume_data["resume_text"], job_description)
+            for i, cv_data in enumerate(cvs_to_process):
+                with st.status(f"Identifying Strengths and Gaps for {cv_data['display_name']} ({i+1}/{len(cvs_to_process)})...", expanded=True):
+                    llm_result = ranker.llm_score(cv_data["cv_text"], job_description)
 
                     qualitative_score = llm_result.get("score", 0.0)
                     strengths = llm_result.get("strengths", [])
                     gaps = llm_result.get("gaps", [])
                     comments = llm_result.get("comments", [])
-                    hybrid_score = Ranker.hybrid_score(resume_data["embed_score"], qualitative_score)
+                    if isinstance(comments, list):
+                        comments = "\n".join(comments)
+                    hybrid_score = Ranker.hybrid_score(cv_data["embed_score"], qualitative_score)
 
-                    summary = resume_data["parsed_resume"].get("summary", resume_data["parsed_resume"].get("Summary", ""))
+                    summary = cv_data["parsed_cv"].get("summary", cv_data["parsed_cv"].get("Summary", ""))
                     if isinstance(summary, list):
                         summary = " ".join(summary)
 
                     results_data.append(
                         {
                             "Rank": 0,
-                            "CV Name": resume_data["display_name"],
-                            "Similarity Score": resume_data["embed_score"],
+                            "CV Name": cv_data["display_name"],
+                            "Similarity Score": cv_data["embed_score"],
                             "Qualitative Score": qualitative_score,
                             "Hybrid Score": hybrid_score,
-                            "Strengths": "\n".join(strengths),
-                            "Gaps": "\n".join(gaps),
+                            "Strengths": "\n".join([s.lstrip('- ') for s in strengths]),
+                            "Gaps": "\n".join([g.lstrip('- ') for g in gaps]),
                             "Comments": comments,
-                            "Parsed Resume (Summary)": summary,
+                            "Parsed CV (Summary)": summary,
                         }
                     )
 
@@ -536,7 +548,7 @@ def main():
             # Save to session
             st.session_state["results_data"] = results_data
             st.session_state["n_uploaded"] = len(valid_files)
-            st.session_state["resume_debug"] = resume_debug
+            st.session_state["cv_debug"] = cv_debug
 
             duration = time.monotonic() - start_time
             st.success(f"Processed {len(valid_files)} CVs in {duration:.2f} seconds.")
@@ -560,7 +572,7 @@ def main():
             "Strengths",
             "Gaps",
             "Comments",
-            "Parsed Resume (Summary)",
+            "Parsed CV (Summary)",
         ]
         column_order = [c for c in column_order if c in df.columns]
         df = df[column_order]
@@ -580,7 +592,8 @@ def main():
         st.info(
             """**Disclaimer:** The scores and the accompanying textual analysis are generated by the selected Large Language Model to provide a qualitative assessment.
             They are influenced by quality of the parser outputs for CVs, job description, embeddings, choosen LLM, parameters of LLM, like temperature and prompt. Models like Llama3:8b and Mistral:7b do better analysis than smaller models with 1-2B parameters.
-            This report is intended to be a supportive tool. I encourage recruiters to exercise their professional expertise and conduct thorough due diligence before making any final decisions."""
+            This report is intended to be a supportive tool. I encourage recruiters to exercise their professional expertise and conduct thorough due diligence before making any final decisions.
+            """
         )
 
 
@@ -601,14 +614,14 @@ def main():
             key="ui_download_results_csv",
         )
     else:
-        st.info("No results yet. Upload resumes and click ▶️ Process Resumes.")
+        st.info("No results yet. Upload CVs and click ▶️ Process CVs.")
 
     st.markdown("---")
     st.subheader("📈 Evaluation Metrics")
     st.markdown("Provide ground truth labels for testing:")
 
     labels_input = st.text_input(
-        "Enter comma-separated labels for each resume (1=fit, 0=not fit)",
+        "Enter comma-separated labels for each CV (1=fit, 0=not fit)",
         help="Example: 1,0,1",
         key="ui_labels_input",
     )
@@ -632,17 +645,17 @@ def main():
             analysis = analyze_performance(metrics)
             st.markdown(analysis)
     elif labels_input:
-        st.info("Upload resumes and click ▶️ Process Resumes first.")
+        st.info("Upload CVs and click ▶️ Process CVs first.")
 
     st.markdown("---")
 
     # -----------------------------------------------
-    # RESUME DETAILS (Structured Resume Information)
+    # CV DETAILS (Structured CV Information)
     # -----------------------------------------------
-    st.header("🔧 Resume Details")
+    st.header("🔧 CV Details")
 
-    if st.checkbox("Show parsed resume JSON for each processed file", key="ui_show_parsed_json"):
-        for fname, parsed in st.session_state.get("resume_debug", {}).items():
+    if st.checkbox("Show parsed CV JSON for each processed file", key="ui_show_parsed_json"):
+        for fname, parsed in st.session_state.get("cv_debug", {}).items():
             with st.expander(f"Parsed JSON: {fname}"):
                 st.json(parsed)
 

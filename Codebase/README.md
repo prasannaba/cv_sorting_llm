@@ -1,13 +1,13 @@
 # CV Sorting and Ranking App
 
-This project is a Streamlit web application designed to help recruiters and hiring managers automate the initial screening of CVs (CVs). It ranks a batch of uploaded CVs against a given job description, providing a scored and sorted list to identify the most promising candidates.
+This project is a Streamlit web application designed to help recruiters and hiring managers automate the initial screening of CVs. It ranks a batch of uploaded CVs against a given job description, providing a scored and sorted list to identify the most promising candidates.
 
 The application leverages a combination of natural language processing (NLP) techniques, including sentence-transformer embeddings for semantic similarity and Large Language Models (LLMs) for more nuanced analysis.
 
 ## Key Features
 *   **Ollama Server Check:** Automatically verifies if the Ollama server is running on startup, ensuring the backend is ready.
 *   **Flexible Model Selection:** Choose between different LLMs for ranking, including `llama3:8b` and `mistral:7b`.
-*   **Dual Resume Parser:** Option to select between a rule-based parser and an LLM-based parser (`gemma2:2b-it`) for processing resumes.
+*   **Dual CV Parser:** Option to select between a rule-based parser and an LLM-based parser (`gemma2:2b-it`) for processing CVs.
 *   **Job Description Input:** Easily input the job description by pasting it, editing it in the app, or uploading a text file.
 *   **Bulk CV Upload:** Upload multiple CVs at once in PDF, DOCX, and TXT formats.
 *   **Comprehensive Scoring System:**
