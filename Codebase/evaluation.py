@@ -38,6 +38,7 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score
 EXCELLENT_MAP_THRESHOLD = 0.75
 GOOD_MAP_THRESHOLD = 0.5
 
+
 def evaluate_ranking(ranked_results, true_labels, threshold=0.5):
     """
     Calculates ranking and classification metrics.

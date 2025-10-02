@@ -49,7 +49,7 @@ class Ranker:
 
     @staticmethod
     def batch_embedding_score(
-        documents: List[List[Document]], job_description: str
+            documents: List[List[Document]], job_description: str
     ) -> List[float]:
         """Calculates similarity score for a batch of documents based on
         LlamaIndex embeddings.
@@ -164,7 +164,7 @@ class Ranker:
             start_index = response_str.find('{')
             end_index = response_str.rfind('}')
             if start_index != -1 and end_index != -1:
-                json_str = response_str[start_index:end_index+1]
+                json_str = response_str[start_index:end_index + 1]
                 return json.loads(json_str)
         except json.JSONDecodeError:
             pass  # Fall through to the error case
@@ -178,7 +178,7 @@ class Ranker:
 
     @staticmethod
     def hybrid_score(
-        embed_score: float, llm_fit_score: float, alpha: float = 0.6
+            embed_score: float, llm_fit_score: float, alpha: float = 0.6
     ) -> float:
         """Combines embedding and LLM scores.
 

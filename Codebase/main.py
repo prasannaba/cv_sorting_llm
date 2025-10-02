@@ -28,10 +28,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
+import io
 import os
 import sys
-import io
-
 import time
 from datetime import datetime
 from typing import List
@@ -108,6 +107,7 @@ def make_arrow_compatible(df: pd.DataFrame) -> pd.DataFrame:
     Ensure a dataframe is Arrow-compatible for Streamlit new UI.
     Converts list/dict cells into JSON strings.
     """
+
     def safe_convert(x):
         if isinstance(x, (list, dict)):
             return json.dumps(x, ensure_ascii=False)
@@ -308,7 +308,8 @@ def main():
             else:
                 st.warning("Job Description is empty — nothing to save.")
 
-        if st.button("🗑️ Clear Uploaded JD", key="ui_clear_jd_btn", help="This works only for uploaded file, to clear JD from default folder, select option Upload File"):
+        if st.button("🗑️ Clear Uploaded JD", key="ui_clear_jd_btn",
+                     help="This works only for uploaded file, to clear JD from default folder, select option Upload File"):
             st.session_state["job_description"] = ""
             st.session_state["jd_reset_counter"] += 1
             st.session_state["jd_file_uploaded"] = False
@@ -401,8 +402,9 @@ def main():
                 with st.status("Parsing Job Description with LLM..."):
                     try:
                         jd_index = VectorStoreIndex.from_documents([Document(text=job_description)],
-                                                                  transformations=[Settings.node_parser])
-                        jd_query_engine = jd_index.as_query_engine(llm=get_parser_llm(st.session_state["ollama_base_url"]))
+                                                                   transformations=[Settings.node_parser])
+                        jd_query_engine = jd_index.as_query_engine(
+                            llm=get_parser_llm(st.session_state["ollama_base_url"]))
                         jd_parser = JobDescriptionParser(parser_guery_engine=jd_query_engine)
                         parsed_jd = jd_parser.parse_with_llm()
                         if "error" in parsed_jd:
@@ -461,7 +463,7 @@ def main():
             if skipped_files:
                 with st.expander("⚠️ Skipped files (too large)"):
                     for name, size in skipped_files:
-                        st.write(f"{name} — {round(size/1024/1024, 2)} MB (skipped)")
+                        st.write(f"{name} — {round(size / 1024 / 1024, 2)} MB (skipped)")
 
             if not valid_files:
                 st.error("No valid files to process after applying the 5 MB limit.")
@@ -488,9 +490,9 @@ def main():
                         raw_docs = load_cv(f.read(), os.path.basename(file_path))
                     cv_text = "\n\n".join([d.text for d in raw_docs])
                     display_name = os.path.basename(file_path)
-                
+
                 progress = (i + 1) / len(valid_files)
-                progress_bar_parsing.progress(progress, text=f"Parsing {display_name} ({i+1}/{len(valid_files)})..." )
+                progress_bar_parsing.progress(progress, text=f"Parsing {display_name} ({i + 1}/{len(valid_files)})...")
 
                 # Parse CV
                 if cv_parser_type == "Rule-based":
@@ -545,8 +547,9 @@ def main():
             progress_bar = st.progress(0, text="Identifying Strengths and Gaps for CVs...")
             for i, cv_data in enumerate(cvs_to_process):
                 progress = (i + 1) / len(cvs_to_process)
-                progress_bar.progress(progress, text=f"Identifying Strengths and Gaps for {cv_data['display_name']} ({i+1}/{len(cvs_to_process)})..."
-                )
+                progress_bar.progress(progress,
+                                      text=f"Identifying Strengths and Gaps for {cv_data['display_name']} ({i + 1}/{len(cvs_to_process)})..."
+                                      )
                 llm_result = ranker.llm_score(cv_data["cv_text"], job_description)
 
                 qualitative_score = llm_result.get("score", 0.0)
@@ -560,7 +563,8 @@ def main():
                 comments = llm_result.get("comments", [])
                 if isinstance(comments, list):
                     comments = "\n".join(comments)
-                hybrid_score = Ranker.hybrid_score(cv_data["similarity_score"], qualitative_score, alpha=st.session_state["hybrid_alpha"])
+                hybrid_score = Ranker.hybrid_score(cv_data["similarity_score"], qualitative_score,
+                                                   alpha=st.session_state["hybrid_alpha"])
 
                 summary = cv_data["parsed_cv"].get("summary", cv_data["parsed_cv"].get("Summary", ""))
                 if isinstance(summary, list):
@@ -646,23 +650,25 @@ def main():
         @st.cache_data
         def convert_df_to_excel(df_input):
             output = io.BytesIO()
-            with pd.ExcelWriter(output, engine="openpyxl") as writer:   # type: ignore[arg-type]
+            with pd.ExcelWriter(output, engine="openpyxl") as writer:  # type: ignore[arg-type]
                 # Preprocess 'Strengths' and 'Gaps' columns for bullet points
                 df_processed = df_input.copy()
                 for col in ["Strengths", "Gaps"]:
                     if col in df_processed.columns:
                         df_processed[col] = df_processed[col].apply(
-                            lambda x: "\n".join([f"• {item.strip()}" for item in x.split('\n') if item.strip()]) if isinstance(x, str) and x.strip() else x
+                            lambda x: "\n".join(
+                                [f"• {item.strip()}" for item in x.split('\n') if item.strip()]) if isinstance(x,
+                                                                                                               str) and x.strip() else x
                         )
 
                 df_processed.to_excel(writer, index=False, sheet_name="Ranked CVs")
-                
+
                 worksheet = writer.sheets["Ranked CVs"]
-                
+
                 # Autofit columns and set wrap text for specific columns
                 for i, col in enumerate(df_processed.columns):
                     max_length = 0
-                    for row_idx in range(1, len(df_processed) + 2): # +1 for header, +1 for 0-indexed
+                    for row_idx in range(1, len(df_processed) + 2):  # +1 for header, +1 for 0-indexed
                         cell_value = worksheet.cell(row=row_idx, column=i + 1).value
                         if cell_value:
                             try:
@@ -672,9 +678,10 @@ def main():
                                     max_length = first_line_length
                             except ValueError:
                                 pass
-                    
+
                     adjusted_width = min(max_length + 2, MAX_COLUMN_WIDTH)
-                    worksheet.column_dimensions[worksheet.cell(row=1, column=i + 1).column_letter].width = adjusted_width
+                    worksheet.column_dimensions[
+                        worksheet.cell(row=1, column=i + 1).column_letter].width = adjusted_width
 
                     # Enable wrap text for 'Strengths' and 'Gaps'
                     if col in ["Strengths", "Gaps", "Comments", "Parsed CV (Summary)"]:
@@ -768,10 +775,7 @@ def main():
             with st.expander(f"Parsed JSON: {fname}"):
                 st.json(parsed)
 
-
-
     st.markdown("---")
-
 
     # ------------------------------
     # End main

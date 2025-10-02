@@ -45,10 +45,11 @@ except OSError:
     spacy.cli.download("en_core_web_sm")
     nlp = spacy.load("en_core_web_sm")
 
+
 class CVParser:
     """Parses CV text to extract structured information."""
 
-    def __init__(self, parser_guery_engine = None):
+    def __init__(self, parser_guery_engine=None):
         """Initializes the CVParser.
 
         Args:
@@ -61,18 +62,18 @@ class CVParser:
         """Helper to redact PII from a single string."""
         # Return an empty string if the input is not a string
         if not isinstance(text, str):
-            return "" 
+            return ""
 
-        # Use spaCy for NER-based redaction (Names)
+            # Use spaCy for NER-based redaction (Names)
         doc = self.nlp(text)
         redacted_text = text
         # Iterate backwards to avoid index shifting when replacing substrings
         for ent in reversed(doc.ents):
             if ent.label_ in ["PERSON"]:
                 redacted_text = (
-                    redacted_text[: ent.start_char]
-                    + f"[{ent.label_}_REDACTED]"
-                    + redacted_text[ent.end_char :]
+                        redacted_text[: ent.start_char]
+                        + f"[{ent.label_}_REDACTED]"
+                        + redacted_text[ent.end_char:]
                 )
 
         # Regex patterns for things spaCy might miss
@@ -179,7 +180,7 @@ class CVParser:
                     if current_section:
                         sections[current_section] = save_buffer(current_section)
                     current_section, buffer = sec_name, []
-                    remainder = line[len(keyword) :].strip(" :-–\t")
+                    remainder = line[len(keyword):].strip(" :-–\t")
                     if remainder:
                         buffer.append(remainder)
                     matched = True
@@ -234,11 +235,13 @@ class CVParser:
         # Define the tag to be used in the LLM queries
         m_tag = 'return in JSON format'
         # Query the LLM for different sections of the CV
-        summary = self.parser_guery_engine.query(f"What is the Summary of the candidate's CV? Do not include personally identifiable information. {m_tag}")
+        summary = self.parser_guery_engine.query(
+            f"What is the Summary of the candidate's CV? Do not include personally identifiable information. {m_tag}")
         education = self.parser_guery_engine.query(f"What is the candidate's educational background?. {m_tag}")
         skills = self.parser_guery_engine.query(f"What skills does the candidate have? {m_tag}")
         projects = self.parser_guery_engine.query(f"Provide details of the project work, {m_tag}")
-        job_responsibilities = self.parser_guery_engine.query(f"What job responsibilities the candidate had or have, {m_tag}")
+        job_responsibilities = self.parser_guery_engine.query(
+            f"What job responsibilities the candidate had or have, {m_tag}")
         certifications = self.parser_guery_engine.query(f"What certifications does the candidate have? {m_tag}")
 
         # Consolidate the LLM outputs into a single dictionary
@@ -311,7 +314,8 @@ class JobDescriptionParser:
             "OPERATING ENVIRONMENTS": r"(?:OPERATING ENVIRONMENTS|OPERATING SYSTEMS|ENVIRONMENTS)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
             "PROFESSIONAL SKILLS": r"(?:PROFESSIONAL SKILLS|)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
             "EXPERIENCE": r"(?:EXPERIENCE|WORK EXPERIENCE|Work Experience)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
-            "RESPONSIBILITIES": r"(?:RESPONSIBILITIES|Duties|Key Responsibilities|Role and Responsibilities|CORE RESPONSIBILITIES)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",  # noqa: E501
+            "RESPONSIBILITIES": r"(?:RESPONSIBILITIES|Duties|Key Responsibilities|Role and Responsibilities|CORE RESPONSIBILITIES)[:\-](.*?)(?=\n[A-Z][^\n]*:|\Z)",
+            # noqa: E501
         }
 
         # Extract sections using regex patterns
@@ -355,19 +359,25 @@ class JobDescriptionParser:
         # Query for more specific details of the job description
         query_job_title = self.parser_guery_engine.query(f"What is the job title? {m_tag}")
         query_job_summary = self.parser_guery_engine.query(f"What is the job summary? {m_tag}")
-        query_minimum_experience = self.parser_guery_engine.query(f"What is the minimum experience required, including years and specific areas? {m_tag}")
+        query_minimum_experience = self.parser_guery_engine.query(
+            f"What is the minimum experience required, including years and specific areas? {m_tag}")
         query_education = self.parser_guery_engine.query(f"What is the required education (degree and field)? {m_tag}")
         query_required_technologies = self.parser_guery_engine.query(f"What are the required technologies? {m_tag}")
-        query_programming_languages = self.parser_guery_engine.query(f"What are the required programming languages? {m_tag}")
-        query_frameworks_and_libraries = self.parser_guery_engine.query("What are the required frameworks and libraries? {m_tag}")
+        query_programming_languages = self.parser_guery_engine.query(
+            f"What are the required programming languages? {m_tag}")
+        query_frameworks_and_libraries = self.parser_guery_engine.query(
+            "What are the required frameworks and libraries? {m_tag}")
         query_ml_ai_concepts = self.parser_guery_engine.query(f"What are the required ML and AI concepts? {m_tag}")
-        query_operating_environments = self.parser_guery_engine.query(f"What are the required operating environments and related tools (Docker, Kubernetes, Git)? {m_tag}")
+        query_operating_environments = self.parser_guery_engine.query(
+            f"What are the required operating environments and related tools (Docker, Kubernetes, Git)? {m_tag}")
         query_core_responsibilities = self.parser_guery_engine.query(f"What are the core responsibilities? {m_tag}")
 
         # Consolidate the LLM outputs into a single dictionary
         list_outputs = [job_description, job_requirements, skills, education, experience, responsibilities,
-                        query_job_title, query_job_summary, query_minimum_experience, query_education, query_required_technologies,
-                        query_programming_languages, query_frameworks_and_libraries, query_ml_ai_concepts, query_operating_environments,
+                        query_job_title, query_job_summary, query_minimum_experience, query_education,
+                        query_required_technologies,
+                        query_programming_languages, query_frameworks_and_libraries, query_ml_ai_concepts,
+                        query_operating_environments,
                         query_core_responsibilities
                         ]
 

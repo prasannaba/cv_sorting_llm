@@ -28,9 +28,11 @@ SOFTWARE.
 """
 import io
 import os
+
 from docx import Document as DocxDocument
-from pdfminer.high_level import extract_text
 from llama_index.core.schema import Document
+from pdfminer.high_level import extract_text
+
 
 def load_cv(file_content: bytes, file_name: str):
     """Loads a CV from in-memory file content.
