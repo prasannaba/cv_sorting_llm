@@ -51,10 +51,10 @@ from parser import CVParser, JobDescriptionParser
 from ranker import Ranker
 
 
-def check_ollama_status():
+def check_ollama_status(base_url: str = "http://localhost:11434"):
     """Check if the Ollama server is running."""
     try:
-        response = requests.get("http://localhost:11434")
+        response = requests.get(base_url)
         response.raise_for_status()
         return True
     except (requests.exceptions.RequestException, ConnectionError):
@@ -71,10 +71,10 @@ def get_embeddings_model():
 
 
 @st.cache_resource
-def get_llm(model: str):
+def get_llm(model: str, base_url: str):
     """Load and cache the LlamaIndex Ollama LLM."""
     llm = Ollama(
-        model=model, request_timeout=300.0, temperature=0.1, seed=42
+        model=model, request_timeout=300.0, temperature=0.1, seed=42, base_url=base_url
     )
     llm.system_prompt = (
         "You are a helpful HR assistant designed to analyze job description and CVs (Curriculum Vitae)."
@@ -84,10 +84,10 @@ def get_llm(model: str):
 
 
 @st.cache_resource
-def get_parser_llm():
+def get_parser_llm(base_url: str):
     """Load and cache the LlamaIndex Ollama LLM for parsing."""
     llm = Ollama(
-        model="gemma3:1b-it-qat", request_timeout=300.0, temperature=0.1, seed=42
+        model="gemma3:1b-it-qat", request_timeout=300.0, temperature=0.1, seed=42, base_url=base_url
     )
     llm.system_prompt = (
         "You are a structured job description and CVs parser."
@@ -128,7 +128,7 @@ def main():
     st.title("📄 CV Sorting using LLMs App")
 
     # Check if Ollama is running
-    if not check_ollama_status():
+    if not check_ollama_status(st.session_state.get("ollama_base_url", "http://localhost:11434")):
         st.error("The Ollama server is not running. Please start the Ollama server and refresh the page.")
         st.stop()
 
@@ -175,9 +175,26 @@ def main():
         with col_d:
             st.write("")
 
+    with st.expander("⚙️ Advanced Settings"):
+        st.session_state["ollama_base_url"] = st.text_input(
+            "Ollama Base URL",
+            value=st.session_state.get("ollama_base_url", "http://localhost:11434"),
+            help="The base URL of the Ollama server.",
+            key="ui_ollama_base_url",
+        )
+        st.session_state["hybrid_alpha"] = st.slider(
+            "Hybrid Score Alpha (weight for Similarity Score)",
+            min_value=0.0,
+            max_value=1.0,
+            value=st.session_state.get("hybrid_alpha", 0.6),
+            step=0.05,
+            help="Determines the weight of the Similarity Score in the final Hybrid Score. `alpha * similarity + (1 - alpha) * qualitative`",
+            key="ui_hybrid_alpha",
+        )
+
     # Initialize the ranking LLM (Ollama)
     try:
-        llm = get_llm(selected_model)
+        llm = get_llm(selected_model, st.session_state["ollama_base_url"])
     except Exception as e:
         st.error("Could not initialize the Ollama backend for ranking.")
         st.error("Please ensure the Ollama server is running and correctly configured.")
@@ -210,6 +227,10 @@ def main():
         st.session_state["selected_cvs"] = None
     if "jd_file_uploaded" not in st.session_state:
         st.session_state["jd_file_uploaded"] = False
+    if "ollama_base_url" not in st.session_state:
+        st.session_state["ollama_base_url"] = "http://localhost:11434"
+    if "hybrid_alpha" not in st.session_state:
+        st.session_state["hybrid_alpha"] = 0.6
 
     MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
 
@@ -370,30 +391,31 @@ def main():
 
             # If the JD parser is LLM-based, parse the job description first
             if jd_parser_type != "Rule-based":
-                try:
-                    jd_index = VectorStoreIndex.from_documents([Document(text=job_description)],
-                                                              transformations=[Settings.node_parser])
-                    jd_query_engine = jd_index.as_query_engine(llm=get_parser_llm())
-                    jd_parser = JobDescriptionParser(parser_guery_engine=jd_query_engine)
-                    parsed_jd = jd_parser.parse_with_llm()
-                    if "error" in parsed_jd:
-                        st.warning(
-                            "LLM-based parsing failed for the Job Description. Ranking will be based on original text."
-                        )
-                    else:
-                        jd_text = ""
-                        for section, content in parsed_jd.items():
-                            if isinstance(content, list):
-                                content_str = "\n".join(str(item) for item in content)
-                                jd_text += f"\n\n{section.upper()}\n{content_str}"
-                            else:
-                                jd_text += f"\n\n{section.upper()}\n{str(content)}"
-                        job_description = jd_text
-                except Exception as e:
-                    st.error("Could not initialize the Parser LLM backend for the Job Description.")
-                    st.error("Ollama server not running or configured correctly.")
-                    st.error(f"Details: {e}")
-                    st.stop()
+                with st.status("Parsing Job Description with LLM..."):
+                    try:
+                        jd_index = VectorStoreIndex.from_documents([Document(text=job_description)],
+                                                                  transformations=[Settings.node_parser])
+                        jd_query_engine = jd_index.as_query_engine(llm=get_parser_llm(st.session_state["ollama_base_url"]))
+                        jd_parser = JobDescriptionParser(parser_guery_engine=jd_query_engine)
+                        parsed_jd = jd_parser.parse_with_llm()
+                        if "error" in parsed_jd:
+                            st.warning(
+                                "LLM-based parsing failed for the Job Description. Ranking will be based on original text."
+                            )
+                        else:
+                            jd_text = ""
+                            for section, content in parsed_jd.items():
+                                if isinstance(content, list):
+                                    content_str = "\n".join(str(item) for item in content)
+                                    jd_text += f"\n\n{section.upper()}\n{content_str}"
+                                else:
+                                    jd_text += f"\n\n{section.upper()}\n{str(content)}"
+                            job_description = jd_text
+                    except Exception as e:
+                        st.error("Could not initialize the Parser LLM backend for the Job Description.")
+                        st.error("Ollama server not running or configured correctly.")
+                        st.error(f"Details: {e}")
+                        st.stop()
 
             # Normalize and apply size checks to the input files
             valid_files = []
@@ -445,61 +467,64 @@ def main():
             cv_debug = {}
 
             # Redact PII and parse
-            with st.status("Redacting PII for fairness and removing bias..."):
-                for input_item in valid_files:
-                    # If uploaded file, write to tmp file first
-                    if is_streamlit_uploaded_file(input_item):
-                        uploaded_file = input_item
-                        raw_docs = load_cv(uploaded_file.read(), uploaded_file.name)
-                        cv_text = "\n\n".join([d.text for d in raw_docs])
-                        display_name = uploaded_file.name
-                    else:
-                        file_path = input_item
-                        with open(file_path, "rb") as f:
-                            raw_docs = load_cv(f.read(), os.path.basename(file_path))
-                        cv_text = "\n\n".join([d.text for d in raw_docs])
-                        display_name = os.path.basename(file_path)
+            progress_bar_parsing = st.progress(0, text="Parsing CVs...")
+            for i, input_item in enumerate(valid_files):
+                # If uploaded file, write to tmp file first
+                if is_streamlit_uploaded_file(input_item):
+                    uploaded_file = input_item
+                    raw_docs = load_cv(uploaded_file.read(), uploaded_file.name)
+                    cv_text = "\n\n".join([d.text for d in raw_docs])
+                    display_name = uploaded_file.name
+                else:
+                    file_path = input_item
+                    with open(file_path, "rb") as f:
+                        raw_docs = load_cv(f.read(), os.path.basename(file_path))
+                    cv_text = "\n\n".join([d.text for d in raw_docs])
+                    display_name = os.path.basename(file_path)
+                
+                progress = (i + 1) / len(valid_files)
+                progress_bar_parsing.progress(progress, text=f"Parsing {display_name} ({i+1}/{len(valid_files)})..." )
 
-                    # Parse CV
-                    if cv_parser_type == "Rule-based":
-                        cv_parser = CVParser()
-                        parsed_cv = cv_parser.parse_with_rules(cv_text)
-                    else:
-                        try:
-                            index = VectorStoreIndex.from_documents([Document(text=cv_text)],
-                                                                    transformations=[Settings.node_parser])
-                            query_engine = index.as_query_engine(llm=get_parser_llm())
-                            cv_parser = CVParser(parser_guery_engine=query_engine)
-                            parsed_cv = cv_parser.parse_with_llm()
-                        except Exception as e:
-                            st.error("Could not initialize the Parser LLM backend.")
-                            st.error("Ollama server not running or configured correctly.")
-                            st.error(f"Details: {e}")
-                            st.stop()
+                # Parse CV
+                if cv_parser_type == "Rule-based":
+                    cv_parser = CVParser()
+                    parsed_cv = cv_parser.parse_with_rules(cv_text)
+                else:
+                    try:
+                        index = VectorStoreIndex.from_documents([Document(text=cv_text)],
+                                                                transformations=[Settings.node_parser])
+                        query_engine = index.as_query_engine(llm=get_parser_llm(st.session_state["ollama_base_url"]))
+                        cv_parser = CVParser(parser_guery_engine=query_engine)
+                        parsed_cv = cv_parser.parse_with_llm()
+                    except Exception as e:
+                        st.error("Could not initialize the Parser LLM backend.")
+                        st.error("Ollama server not running or configured correctly.")
+                        st.error(f"Details: {e}")
+                        st.stop()
 
-                    cv_debug[display_name] = parsed_cv
+                cv_debug[display_name] = parsed_cv
 
-                    # Prepare redacted docs for embedding
-                    if "error" in parsed_cv:
-                        redacted_document_for_embedding = raw_docs
-                    else:
-                        redacted_text = ""
-                        for section, content in parsed_cv.items():
-                            if isinstance(content, list):
-                                content_str = "\n".join(str(item) for item in content)
-                                redacted_text += f"\n\n{section.upper()}\n{content_str}"
-                            else:
-                                redacted_text += f"\n\n{section.upper()}\n{str(content)}"
-                        redacted_document_for_embedding = [Document(text=redacted_text)]
+                # Prepare redacted docs for embedding
+                if "error" in parsed_cv:
+                    redacted_document_for_embedding = raw_docs
+                else:
+                    redacted_text = ""
+                    for section, content in parsed_cv.items():
+                        if isinstance(content, list):
+                            content_str = "\n".join(str(item) for item in content)
+                            redacted_text += f"\n\n{section.upper()}\n{content_str}"
+                        else:
+                            redacted_text += f"\n\n{section.upper()}\n{str(content)}"
+                    redacted_document_for_embedding = [Document(text=redacted_text)]
 
-                    cvs_to_process.append(
-                        {
-                            "display_name": display_name,
-                            "cv_text": cv_text,
-                            "parsed_cv": parsed_cv,
-                            "redacted_document_for_embedding": redacted_document_for_embedding,
-                        }
-                    )
+                cvs_to_process.append(
+                    {
+                        "display_name": display_name,
+                        "cv_text": cv_text,
+                        "parsed_cv": parsed_cv,
+                        "redacted_document_for_embedding": redacted_document_for_embedding,
+                    }
+                )
 
             # Embedding similarity
             with st.status("Calculating similarity scores..."):
@@ -510,35 +535,38 @@ def main():
 
             # LLM qualitative scores + hybrid
             results_data = []
+            progress_bar = st.progress(0, text="Identifying Strengths and Gaps for CVs...")
             for i, cv_data in enumerate(cvs_to_process):
-                with st.status(f"Identifying Strengths and Gaps for {cv_data['display_name']} ({i+1}/{len(cvs_to_process)})...", expanded=True):
-                    llm_result = ranker.llm_score(cv_data["cv_text"], job_description)
+                progress = (i + 1) / len(cvs_to_process)
+                progress_bar.progress(progress, text=f"Identifying Strengths and Gaps for {cv_data['display_name']} ({i+1}/{len(cvs_to_process)})..."
+                )
+                llm_result = ranker.llm_score(cv_data["cv_text"], job_description)
 
-                    qualitative_score = llm_result.get("score", 0.0)
-                    strengths = llm_result.get("strengths", [])
-                    gaps = llm_result.get("gaps", [])
-                    comments = llm_result.get("comments", [])
-                    if isinstance(comments, list):
-                        comments = "\n".join(comments)
-                    hybrid_score = Ranker.hybrid_score(cv_data["embed_score"], qualitative_score)
+                qualitative_score = llm_result.get("score", 0.0)
+                strengths = llm_result.get("strengths", [])
+                gaps = llm_result.get("gaps", [])
+                comments = llm_result.get("comments", [])
+                if isinstance(comments, list):
+                    comments = "\n".join(comments)
+                hybrid_score = Ranker.hybrid_score(cv_data["embed_score"], qualitative_score, alpha=st.session_state["hybrid_alpha"])
 
-                    summary = cv_data["parsed_cv"].get("summary", cv_data["parsed_cv"].get("Summary", ""))
-                    if isinstance(summary, list):
-                        summary = " ".join(summary)
+                summary = cv_data["parsed_cv"].get("summary", cv_data["parsed_cv"].get("Summary", ""))
+                if isinstance(summary, list):
+                    summary = " ".join(summary)
 
-                    results_data.append(
-                        {
-                            "Rank": 0,
-                            "CV Name": cv_data["display_name"],
-                            "Similarity Score": cv_data["embed_score"],
-                            "Qualitative Score": qualitative_score,
-                            "Hybrid Score": hybrid_score,
-                            "Strengths": "\n".join([s.lstrip('- ') for s in strengths]),
-                            "Gaps": "\n".join([g.lstrip('- ') for g in gaps]),
-                            "Comments": comments,
-                            "Parsed CV (Summary)": summary,
-                        }
-                    )
+                results_data.append(
+                    {
+                        "Rank": 0,
+                        "CV Name": cv_data["display_name"],
+                        "Similarity Score": cv_data["embed_score"],
+                        "Qualitative Score": qualitative_score,
+                        "Hybrid Score": hybrid_score,
+                        "Strengths": "\n".join([s.lstrip('- ') for s in strengths]),
+                        "Gaps": "\n".join([g.lstrip('- ') for g in gaps]),
+                        "Comments": comments,
+                        "Parsed CV (Summary)": summary,
+                    }
+                )
 
             # Sort and assign ranks
             results_data = sorted(results_data, key=lambda x: x["Hybrid Score"], reverse=True)
