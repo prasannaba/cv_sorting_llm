@@ -553,7 +553,7 @@ def main():
                 # in worst case if llm returns a non-float value, try to convert it to float and on exception set it to similarity_score
                 try:
                     qualitative_score = float(qualitative_score)
-                except ValueError as e:
+                except ValueError:
                     qualitative_score = cv_data["similarity_score"]
                 strengths = llm_result.get("strengths", [])
                 gaps = llm_result.get("gaps", [])
@@ -646,7 +646,7 @@ def main():
         @st.cache_data
         def convert_df_to_excel(df_input):
             output = io.BytesIO()
-            with pd.ExcelWriter(output, engine="openpyxl") as writer:
+            with pd.ExcelWriter(output, engine="openpyxl") as writer:   # type: ignore[arg-type]
                 # Preprocess 'Strengths' and 'Gaps' columns for bullet points
                 df_processed = df_input.copy()
                 for col in ["Strengths", "Gaps"]:
@@ -670,7 +670,7 @@ def main():
                                 first_line_length = len(str(cell_value).split('\n')[0])
                                 if first_line_length > max_length:
                                     max_length = first_line_length
-                            except:
+                            except ValueError:
                                 pass
                     
                     adjusted_width = min(max_length + 2, MAX_COLUMN_WIDTH)
