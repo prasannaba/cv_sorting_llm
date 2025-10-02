@@ -28,7 +28,6 @@ SOFTWARE.
 """
 
 import json
-import re
 from typing import Dict, List, Optional
 
 from llama_index.core import Document, VectorStoreIndex
