@@ -21,4 +21,5 @@ ruff==0.13.2
 python-docx==1.2.0
 pdfminer.six==20250506
 requests==2.32.5
+openpyxl==3.1.3
 

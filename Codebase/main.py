@@ -30,14 +30,20 @@ SOFTWARE.
 
 import os
 import sys
+import io
 
 import time
 from datetime import datetime
+
+# --- App configuration ---
+APP_VERSION = "1.5.1"
+MAX_COLUMN_WIDTH = 75
 
 import pandas as pd
 import json
 import requests
 import streamlit as st
+from openpyxl.styles import Alignment
 from llama_index.core import Document, Settings, VectorStoreIndex
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
@@ -626,23 +632,90 @@ def main():
             """
         )
 
-
+        # --- Download handlers ---
         @st.cache_data
         def convert_df_to_csv(df_input):
             return df_input.to_csv(index=False).encode("utf-8")
 
-        csv = convert_df_to_csv(df)
+        @st.cache_data
+        def convert_df_to_excel(df_input):
+            output = io.BytesIO()
+            with pd.ExcelWriter(output, engine="openpyxl") as writer:
+                # Preprocess 'Strengths' and 'Gaps' columns for bullet points
+                df_processed = df_input.copy()
+                for col in ["Strengths", "Gaps"]:
+                    if col in df_processed.columns:
+                        df_processed[col] = df_processed[col].apply(
+                            lambda x: "\n".join([f"• {item.strip()}" for item in x.split('\n') if item.strip()]) if isinstance(x, str) and x.strip() else x
+                        )
+
+                df_processed.to_excel(writer, index=False, sheet_name="Ranked CVs")
+                
+                worksheet = writer.sheets["Ranked CVs"]
+                
+                # Autofit columns and set wrap text for specific columns
+                for i, col in enumerate(df_processed.columns):
+                    max_length = 0
+                    for row_idx in range(1, len(df_processed) + 2): # +1 for header, +1 for 0-indexed
+                        cell_value = worksheet.cell(row=row_idx, column=i + 1).value
+                        if cell_value:
+                            try:
+                                # Consider only the first line for max_length to avoid excessively wide columns due to wrapped text
+                                first_line_length = len(str(cell_value).split('\n')[0])
+                                if first_line_length > max_length:
+                                    max_length = first_line_length
+                            except:
+                                pass
+                    
+                    adjusted_width = min(max_length + 2, MAX_COLUMN_WIDTH)
+                    worksheet.column_dimensions[worksheet.cell(row=1, column=i + 1).column_letter].width = adjusted_width
+
+                    # Enable wrap text for 'Strengths' and 'Gaps'
+                    if col in ["Strengths", "Gaps", "Comments", "Parsed CV (Summary)"]:
+                        for row_idx in range(1, len(df_processed) + 2):
+                            worksheet.cell(row=row_idx, column=i + 1).alignment = Alignment(wrap_text=True)
+            return output.getvalue()
+
+        @st.cache_data
+        def convert_df_to_html(df_input):
+            report_title = f"<h1>CV Ranking Report - v{APP_VERSION}</h1>"
+            html = df_input.to_html(index=False, escape=False)
+            return f"{report_title}\n{html}".encode("utf-8")
+
+        csv_data = convert_df_to_csv(df)
+        excel_data = convert_df_to_excel(df)
+        html_data = convert_df_to_html(df)
 
         suffix_file_name = str(selected_model).replace(":", "_")
         suffix_date_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        base_filename = f"ranked_CVs_{suffix_file_name}_{suffix_date_time}"
 
-        st.download_button(
-            label="⬇️ Download results as CSV",
-            data=csv,
-            file_name=f"ranked_CVs_{suffix_file_name}_{suffix_date_time}.csv",
-            mime="text/csv",
-            key="ui_download_results_csv",
-        )
+        st.subheader("⬇️ Download Report")
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.download_button(
+                label="Download as CSV",
+                data=csv_data,
+                file_name=f"{base_filename}.csv",
+                mime="text/csv",
+                key="ui_download_csv",
+            )
+        with col2:
+            st.download_button(
+                label="Download as Excel",
+                data=excel_data,
+                file_name=f"{base_filename}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="ui_download_excel",
+            )
+        with col3:
+            st.download_button(
+                label="Download as HTML",
+                data=html_data,
+                file_name=f"{base_filename}.html",
+                mime="text/html",
+                key="ui_download_html",
+            )
     else:
         st.info("No results yet. Upload CVs and click ▶️ Process CVs.")
 
