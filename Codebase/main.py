@@ -34,6 +34,7 @@ import io
 
 import time
 from datetime import datetime
+from typing import List
 
 # --- App configuration ---
 APP_VERSION = "1.5.1"
@@ -469,7 +470,7 @@ def main():
             # Initialize ranker
             ranker = Ranker(llm_model=llm)
 
-            cvs_to_process = []
+            cvs_to_process: List[dict] = []
             cv_debug = {}
 
             # Redact PII and parse
@@ -535,9 +536,9 @@ def main():
             # Embedding similarity
             with st.status("Calculating similarity scores..."):
                 all_redacted_docs = [r["redacted_document_for_embedding"] for r in cvs_to_process]
-                embed_scores = ranker.batch_embedding_score(all_redacted_docs, job_description)
+                similarity_scores = ranker.batch_embedding_score(all_redacted_docs, job_description)
                 for i, cv_data in enumerate(cvs_to_process):
-                    cv_data["embed_score"] = embed_scores[i]
+                    cv_data["similarity_score"] = similarity_scores[i]
 
             # LLM qualitative scores + hybrid
             results_data = []
@@ -549,12 +550,17 @@ def main():
                 llm_result = ranker.llm_score(cv_data["cv_text"], job_description)
 
                 qualitative_score = llm_result.get("score", 0.0)
+                # in worst case if llm returns a non-float value, try to convert it to float and on exception set it to similarity_score
+                try:
+                    qualitative_score = float(qualitative_score)
+                except ValueError as e:
+                    qualitative_score = cv_data["similarity_score"]
                 strengths = llm_result.get("strengths", [])
                 gaps = llm_result.get("gaps", [])
                 comments = llm_result.get("comments", [])
                 if isinstance(comments, list):
                     comments = "\n".join(comments)
-                hybrid_score = Ranker.hybrid_score(cv_data["embed_score"], qualitative_score, alpha=st.session_state["hybrid_alpha"])
+                hybrid_score = Ranker.hybrid_score(cv_data["similarity_score"], qualitative_score, alpha=st.session_state["hybrid_alpha"])
 
                 summary = cv_data["parsed_cv"].get("summary", cv_data["parsed_cv"].get("Summary", ""))
                 if isinstance(summary, list):
@@ -564,7 +570,7 @@ def main():
                     {
                         "Rank": 0,
                         "CV Name": cv_data["display_name"],
-                        "Similarity Score": cv_data["embed_score"],
+                        "Similarity Score": cv_data["similarity_score"],
                         "Qualitative Score": qualitative_score,
                         "Hybrid Score": hybrid_score,
                         "Strengths": "\n".join([s.lstrip('- ') for s in strengths]),
