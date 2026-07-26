@@ -15,9 +15,9 @@ __pycache__/
 .streamlit/
 
 # Generated files
-saved_job_description.txt
-*.pptx
-*.pdf
+# saved_job_description.txt
+# *.pptx
+# *.pdf
 
 # Secrets - DO NOT COMMIT
 config/hf_token.txt
