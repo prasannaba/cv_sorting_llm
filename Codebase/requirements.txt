@@ -5,21 +5,22 @@
 # It is recommended to use git-for-windows bash on Windows and use setup.sh.
 # **** If users don't want to use setup scripts, want to install using command: python -m pip install -r requirements.txt,  then they must uncomment torch in this document before running the commant. ****#
 
-#torch=2.8.0
-pandas==2.2.3
-streamlit==1.50.0
-llama-index-core==0.14.3
-llama-index-embeddings-huggingface==0.6.1
-llama-index-llms-ollama==0.7.4
-llama-index-readers-file==0.5.4
-spacy==3.8.7
-numpy==2.3.3
+#torch=2.13.0
+huggingface-hub[inference]==1.24.0
+pandas>=2.0.0,<3
+streamlit==1.59.2
+llama-index-core==0.14.23
+llama-index-embeddings-huggingface==0.7.0
+llama-index-llms-ollama==0.10.1
+llama-index-readers-file==0.6.0
+spacy==3.8.14
+numpy==2.4.6
 scikit-learn==1.7.2
-pypdf==6.1.1
+pypdf==6.14.2
 docx2txt==0.9
-ruff==0.13.2
+ruff==0.15.22
 python-docx==1.2.0
-pdfminer.six==20250506
-requests==2.32.5
+pdfminer-six==20260107
+requests==2.34.2
 openpyxl==3.1.5
 

@@ -1,79 +1,72 @@
 @echo off
+setlocal
 
-REM Determine which python command to use
-python --version >nul 2>&1
-if %errorlevel% equ 0 (
-    set PYTHON_CMD=python
-) else (
-    python3 --version >nul 2>&1
-    if %errorlevel% equ 0 (
-        set PYTHON_CMD=python3
-    ) else (
-        echo Python could not be found. Please install Python 3.8 or higher.
+REM --- 1. Check/Install 'uv' ---
+where uv >nul 2>&1
+if %errorlevel% neq 0 (
+    echo 'uv' is not installed. Installing 'uv'...
+    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+    REM Refresh PATH for the current session if installed in default user directory
+    set "PATH=%USERPROFILE%\.cargo\bin;%PATH%"
+
+    where uv >nul 2>&1
+    if %errorlevel% neq 0 (
+        echo Error: Failed to install 'uv'. Please install it manually from https://github.com/astral-sh/uv
         goto :eof
     )
 )
 
-echo Using %PYTHON_CMD%
-%PYTHON_CMD% --version
+for /f "tokens=*" %%i in ('uv --version') do echo Using %%i
 
-echo Setting up virtual environment...
-%PYTHON_CMD% -m venv .venv --prompt HAAI++Capstone
+REM --- 2. Create Virtual Environment with uv ---
+echo Setting up virtual environment with uv (.venv)...
+uv venv .venv --prompt ai-cv-sort
 
-echo Activating virtual environment...
-call .venv\Scripts\activate.bat
-
-echo Updating pip
-%PYTHON_CMD% -m pip install -U pip
-
-REM --- PyTorch Installation ---
+REM --- 3. PyTorch Installation Selection ---
 echo.
 set /p CUDAPROMPT="Do you want to install the CUDA-enabled version of PyTorch for GPU acceleration? (y/N) "
 
+REM --- 4. Install Dependencies using uv ---
+echo Installing dependencies using uv...
+
 if /i "%CUDAPROMPT%"=="y" (
-    echo Installing CUDA-enabled version of PyTorch...
-    pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu129
+    echo Installing CUDA-enabled version of PyTorch and requirements...
+    uv pip install --python .venv\Scripts\python.exe torch==2.13.0 torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130
 ) else (
-    echo Installing CPU-only version of PyTorch...
-    pip install torch==2.8.0
+    echo Installing CPU-only version of PyTorch and requirements...
+    uv pip install --python .venv\Scripts\python.exe torch==2.13.0 torchvision torchaudio
 )
 
-echo Installing other dependencies from requirements.txt...
-pip install -U -r requirements.txt
+if exist requirements.txt (
+    echo Installing requirements.txt dependencies...
+    uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+)
 
+REM --- 5. Post-installation & Model Downloads ---
 echo.
 echo Downloading spaCy model...
-%PYTHON_CMD% -m spacy download en_core_web_sm
+.venv\Scripts\python.exe -m spacy download en_core_web_sm
+
 echo.
 echo The application will also download a sentence transformer model on first run.
 echo.
-echo Checking for Ollama...
-ollama --version >nul 2>&1
-if %errorlevel% neq 0 (
-    echo Ollama is not installed. Please install it from https://ollama.com/
-    echo After installation, please ensure the Ollama server is running.
+
+REM --- 6. Check for Ollama ---
+echo.
+echo Checking connectivity to Ollama server...
+curl -s --connect-timeout 3 http://127.0.0.1:11434 >nul 2>&1
+
+if %errorlevel% equ 0 (
+    echo Ollama server is accessible and running at http://127.0.0.1:11434.
 ) else (
-    ollama list >nul 2>&1
-    if %errorlevel% neq 0 (
-        echo Ollama is installed but the server is not running.
-        echo Please start the Ollama server to use the Ollama backend.
-    ) else (
-        echo Ollama is installed and running.
-		echo Verifying network connectivity to Ollama server...
-		%PYTHON_CMD% -c "import urllib.request, sys; \
-try: \
-    with urllib.request.urlopen('http://127.0.0.1:11434', timeout=3) as response: \
-        if response.status == 200: \
-            print('Ollama server is accessible at http://127.0.0.1:11434.'); \
-            sys.exit(0); \
-except Exception: \
-    print('Warning: Could not connect to Ollama server at http://127.0.0.1:11434.'); \
-    print('If you are running Ollama in WSL2, ensure it is running and that networking is configured for the host to access it.'); \
-    sys.exit(0)"
-    )
+    echo Warning: Could not connect to Ollama server at http://127.0.0.1:11434.
+    echo Please ensure Ollama is installed and the server is running (If using WSL2, check host networking^).
 )
 echo.
 
 echo Setup complete. To run the application, use:
 echo call .venv\Scripts\activate.bat
 echo python main.py
+
+endlocal
